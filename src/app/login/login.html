@@ -1,0 +1,79 @@
+<div class="login-wrapper">
+  <div class="login-card">
+    <div class="login-header">
+      <h2>TechNova <span>Store</span></h2>
+      <p>{{ modo === 'login' ? 'Inicia sesión para gestionar la tienda' : 'Crea una cuenta de cliente' }}</p>
+    </div>
+
+    <div class="tabs">
+      <button type="button" [class.active]="modo === 'login'" (click)="cambiarModo('login')">
+        Iniciar Sesión
+      </button>
+      <button type="button" [class.active]="modo === 'registro'" (click)="cambiarModo('registro')">
+        Crear Cuenta
+      </button>
+    </div>
+
+    <div class="alert-success" *ngIf="mensajeExito">{{ mensajeExito }}</div>
+    <div class="alert-error" *ngIf="mensajeError">{{ mensajeError }}</div>
+
+    <!-- FORMULARIO DE LOGIN -->
+    <form *ngIf="modo === 'login'" [formGroup]="loginForm" (ngSubmit)="iniciarSesion()" class="form-stack">
+      <div class="form-group">
+        <label>Correo Electrónico *</label>
+        <input type="email" formControlName="email" placeholder="usuario@correo.com">
+      </div>
+
+      <div class="form-group">
+        <label>Contraseña *</label>
+        <input type="password" formControlName="password" placeholder="Ingresa tu contraseña">
+      </div>
+
+      <button type="submit" class="btn-primary" [disabled]="cargando">
+        {{ cargando ? 'Ingresando...' : 'Ingresar al Sistema' }}
+      </button>
+    </form>
+
+    <!-- FORMULARIO DE REGISTRO (POST /api/auth/signup) -->
+    <form *ngIf="modo === 'registro'" [formGroup]="registroForm" (ngSubmit)="registrarCuenta()" class="form-grid">
+      <div class="form-group full-width">
+        <label>Nombre Completo *</label>
+        <input type="text" formControlName="nombre" placeholder="Ej. Cinthia Blanco">
+      </div>
+
+      <div class="form-group">
+        <label>Documento (DNI / RUC) *</label>
+        <input type="text" formControlName="documento" placeholder="Ej. 12345678">
+      </div>
+
+      <div class="form-group">
+        <label>Contraseña *</label>
+        <input type="password" formControlName="password" placeholder="Mínimo 4 caracteres">
+      </div>
+
+      <div class="form-group full-width">
+        <label>Correo Electrónico *</label>
+        <input type="email" formControlName="email" placeholder="cliente@correo.com">
+      </div>
+
+      <div class="form-group full-width">
+        <label>Dirección (Calle y número) *</label>
+        <input type="text" formControlName="calle" placeholder="Ej. Av. Arequipa 123">
+      </div>
+
+      <div class="form-group">
+        <label>Ciudad *</label>
+        <input type="text" formControlName="ciudad" placeholder="Ej. Lima">
+      </div>
+
+      <div class="form-group">
+        <label>Código Postal *</label>
+        <input type="text" formControlName="codigoPostal" placeholder="Ej. 15001">
+      </div>
+
+      <button type="submit" class="btn-primary full-width" [disabled]="cargando">
+        {{ cargando ? 'Registrando...' : 'Registrar Cuenta' }}
+      </button>
+    </form>
+  </div>
+</div>

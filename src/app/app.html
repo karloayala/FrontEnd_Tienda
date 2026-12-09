@@ -1,6 +1,5 @@
 <nav class="navbar">
   <div class="nav-left">
-    <!-- Botón hamburguesa visible solo en pantalla celular -->
     <button class="hamburger-btn" (click)="toggleMenu()" aria-label="Abrir menú">
       <span></span>
       <span></span>
@@ -10,9 +9,21 @@
   </div>
 
   <div class="nav-links" [class.open]="menuAbierto">
-    <a routerLink="/clientes" routerLinkActive="active" (click)="cerrarMenu()">Registro Clientes</a>
-    <a routerLink="/productos" routerLinkActive="active" (click)="cerrarMenu()">Ingreso Productos</a>
+    <a routerLink="/clientes" routerLinkActive="active" (click)="cerrarMenu()">Clientes</a>
+    <a routerLink="/productos" routerLinkActive="active" (click)="cerrarMenu()">Productos</a>
+    <a routerLink="/pedidos" routerLinkActive="active" (click)="cerrarMenu()">Pedidos</a>
     <a routerLink="/pagos" routerLinkActive="active" (click)="cerrarMenu()">Plan de Pagos</a>
+
+    <ng-container *ngIf="authService.usuarioActual() as user; else sinSesion">
+      <span style="color: #38bdf8; font-size: 0.85rem; padding: 0.4rem 0.6rem;">
+        {{ user.nombre }} ({{ user.rol }})
+      </span>
+      <a href="javascript:void(0)" (click)="cerrarSesion()" style="color: #fca5a5;">Salir</a>
+    </ng-container>
+
+    <ng-template #sinSesion>
+      <a routerLink="/login" routerLinkActive="active" (click)="cerrarMenu()">Iniciar Sesión</a>
+    </ng-template>
   </div>
 </nav>
 

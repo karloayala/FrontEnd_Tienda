@@ -1,86 +1,109 @@
 <div class="card-tech">
   <div class="card-header">
-    <h2>Registro y Consulta de Clientes</h2>
+    <h2>{{ clienteEditandoId() ? 'Editar Cliente #' + clienteEditandoId() : 'Mantenimiento de Clientes (CRUD)' }}</h2>
     <p>Conectado a PostgreSQL — TechNova Store</p>
   </div>
 
-  <div class="alert-success" *ngIf="mensajeExito">
-    {{ mensajeExito }}
+  <div class="alert-success" *ngIf="mensajeExito()">
+    {{ mensajeExito() }}
   </div>
 
-  <div class="alert-error" *ngIf="mensajeError">
-    {{ mensajeError }}
+  <div class="alert-error" *ngIf="mensajeError()">
+    {{ mensajeError() }}
   </div>
 
-  <!-- FORMULARIO DE REGISTRO (POST /api/clientes) -->
-  <form [formGroup]="clienteForm" (ngSubmit)="registrarCliente()" class="form-grid">
-
+  <!-- FORMULARIO DE CREACIÓN / EDICIÓN -->
+  <form [formGroup]="clienteForm" (ngSubmit)="guardarCliente()" class="form-grid">
     <div class="form-group full-width">
       <label>Nombre Completo *</label>
       <input type="text" formControlName="nombre" placeholder="Ej. Cinthia Valeria Blanco Torres">
-      <span class="error-msg" *ngIf="clienteForm.get('nombre')?.invalid && clienteForm.get('nombre')?.touched">
-        Ingresa un nombre válido (solo letras y espacios, mínimo 3 caracteres).
-      </span>
     </div>
 
     <div class="form-group">
       <label>Documento (DNI / RUC) *</label>
-      <input type="text" formControlName="documento" placeholder="Ej. 76549999" maxlength="11">
-      <span class="error-msg" *ngIf="clienteForm.get('documento')?.invalid && clienteForm.get('documento')?.touched">
-        Debe contener entre 8 y 11 dígitos numéricos.
-      </span>
+      <input type="text" formControlName="documento" placeholder="Ej. 76549999">
     </div>
 
     <div class="form-group">
       <label>Correo Electrónico *</label>
       <input type="email" formControlName="email" placeholder="cliente@correo.com">
-      <span class="error-msg" *ngIf="clienteForm.get('email')?.invalid && clienteForm.get('email')?.touched">
-        Ingresa un correo electrónico válido.
-      </span>
     </div>
 
-    <div class="form-group full-width">
-      <button type="submit" [disabled]="clienteForm.invalid || cargando" class="btn-tech">
-        {{ cargando ? 'Guardando en Base de Datos...' : 'Registrar Cliente' }}
+    <!-- Campos adicionales requeridos al crear cuenta nueva -->
+    <ng-container *ngIf="!clienteEditandoId()">
+      <div class="form-group">
+        <label>Contraseña inicial *</label>
+        <input type="password" formControlName="password" placeholder="Mínimo 4 caracteres">
+      </div>
+
+      <div class="form-group">
+        <label>Ciudad *</label>
+        <input type="text" formControlName="ciudad" placeholder="Ej. Lima">
+      </div>
+
+      <div class="form-group">
+        <label>Dirección (Calle) *</label>
+        <input type="text" formControlName="calle" placeholder="Ej. Av. Arequipa 123">
+      </div>
+
+      <div class="form-group">
+        <label>Código Postal *</label>
+        <input type="text" formControlName="codigoPostal" placeholder="Ej. 15001">
+      </div>
+    </ng-container>
+
+    <div class="full-width" style="display: flex; gap: 0.75rem;">
+      <button type="submit" class="btn-submit" [disabled]="cargando()">
+        {{ cargando() ? 'Procesando...' : (clienteEditandoId() ? 'Actualizar Cliente' : 'Registrar Cliente') }}
+      </button>
+
+      <button type="button" *ngIf="clienteEditandoId()" (click)="cancelarEdicion()"
+              style="padding: 0.85rem 1.2rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; cursor: pointer; font-weight: 600;">
+        Cancelar
       </button>
     </div>
-
   </form>
 
-  <!-- SECCIÓN DE CONSULTA EN BD (GET /api/clientes/documento/{documento}) -->
+  <hr class="divider">
+
+  <!-- BUSCADOR POR DOCUMENTO -->
   <div class="search-section">
-    <h3>Consultar Cliente en Base de Datos</h3>
-    <div class="search-row">
-      <input
-        type="text"
-        [(ngModel)]="documentoBusqueda"
-        placeholder="Ingresa DNI o RUC (Ej. 12345678)"
-        maxlength="11"
-        (keyup.enter)="buscarCliente()">
-      <button type="button" (click)="buscarCliente()" class="btn-search">
-        Buscar
-      </button>
+    <h3>Consultar y Listar Clientes en Base de Datos</h3>
+    <div class="search-bar">
+      <input type="text" [(ngModel)]="documentoBusqueda" placeholder="Ingresa DNI o RUC (Ej. 12345678)" (keyup.enter)="buscarCliente()">
+      <button type="button" (click)="buscarCliente()" class="btn-search">Buscar</button>
+      <button type="button" (click)="documentoBusqueda = ''; cargarClientes()" class="btn-search" style="background: #475569;">Ver Todos</button>
     </div>
   </div>
 
-  <!-- TABLA DE RESULTADOS DE BASE DE DATOS -->
-  <div class="table-wrapper" *ngIf="clientesLista.length > 0">
-    <h3>Clientes Verificados en Base de Datos</h3>
-    <table class="tech-table">
+  <!-- TABLA CRUD DE CLIENTES -->
+  <div class="table-container" *ngIf="clientesLista().length > 0" style="margin-top: 1.5rem; overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
       <thead>
-        <tr>
-          <th>ID (BD)</th>
-          <th>Nombre Completo</th>
-          <th>Documento</th>
-          <th>Correo Electrónico</th>
+        <tr style="background: #0f172a; color: #ffffff;">
+          <th style="padding: 0.75rem;">ID</th>
+          <th style="padding: 0.75rem;">Nombre Completo</th>
+          <th style="padding: 0.75rem;">DNI / RUC</th>
+          <th style="padding: 0.75rem;">Correo</th>
+          <th style="padding: 0.75rem; text-align: center;">Acciones</th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let c of clientesLista">
-          <td><span class="badge-id">#{{ c.id }}</span></td>
-          <td>{{ c.nombre }}</td>
-          <td>{{ c.documento }}</td>
-          <td>{{ c.email }}</td>
+        <tr *ngFor="let c of clientesLista()" style="border-bottom: 1px solid #e2e8f0;">
+          <td style="padding: 0.75rem; font-weight: 600;">#{{ c.id }}</td>
+          <td style="padding: 0.75rem;">{{ c.nombre }}</td>
+          <td style="padding: 0.75rem;">{{ c.documento }}</td>
+          <td style="padding: 0.75rem;">{{ c.email }}</td>
+          <td style="padding: 0.75rem; text-align: center; display: flex; gap: 0.5rem; justify-content: center;">
+            <button type="button" (click)="seleccionarParaEditar(c)"
+                    style="background: #0284c7; color: white; border: none; padding: 0.4rem 0.75rem; border-radius: 6px; cursor: pointer;">
+              Editar
+            </button>
+            <button type="button" (click)="eliminarCliente(c)"
+                    style="background: #dc2626; color: white; border: none; padding: 0.4rem 0.75rem; border-radius: 6px; cursor: pointer;">
+              Eliminar
+            </button>
+          </td>
         </tr>
       </tbody>
     </table>

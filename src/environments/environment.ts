@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://midominio.com/rs'
+  apiUrl: 'https://fluffy-trout-5gxxvq774jj9hpxpv-8080.app.github.dev/api'
 };

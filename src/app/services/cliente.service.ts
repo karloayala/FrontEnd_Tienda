@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment.development';
 
 export interface ClienteRequest {
   nombre: string;
@@ -19,16 +20,23 @@ export interface ClienteResponse {
   providedIn: 'root'
 })
 export class ClienteService {
-
-  private apiUrl = 'https://fluffy-trout-5gxxvq774jj9hpxpv-8080.app.github.dev/api/clientes';
+  private apiUrl = `${environment.apiUrl}/clientes`;
 
   constructor(private http: HttpClient) {}
 
-  registrarCliente(cliente: ClienteRequest): Observable<ClienteResponse> {
-    return this.http.post<ClienteResponse>(this.apiUrl, cliente);
+  listarTodos(): Observable<ClienteResponse[]> {
+    return this.http.get<ClienteResponse[]>(this.apiUrl);
   }
 
   buscarPorDocumento(documento: string): Observable<ClienteResponse> {
     return this.http.get<ClienteResponse>(`${this.apiUrl}/documento/${documento}`);
+  }
+
+  actualizarCliente(id: number, cliente: ClienteRequest): Observable<ClienteResponse> {
+    return this.http.put<ClienteResponse>(`${this.apiUrl}/${id}`, cliente);
+  }
+
+  eliminarCliente(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 }
