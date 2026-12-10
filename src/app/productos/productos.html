@@ -1,113 +1,231 @@
 <div class="card-tech">
   <div class="card-header">
-    <h2>Ingreso de Producto</h2>
-    <p>Registra un producto según el modelo del sistema TechNova Store</p>
+    <h2>
+      {{
+        productoEditandoId() ? 'Editar Producto #' + productoEditandoId() : 'Gestión de Productos'
+      }}
+    </h2>
+    <p>Inventario conectado al servicio de productos de TechNova Store</p>
   </div>
 
-  <div class="alert-success" *ngIf="mensajeExito">
-    Producto ingresado correctamente. Revisa los datos enviados en la consola.
+  <div class="alert-success" *ngIf="mensajeExito()">
+    {{ mensajeExito() }}
+  </div>
+
+  <div class="alert-error" *ngIf="mensajeError()">
+    {{ mensajeError() }}
   </div>
 
   <form [formGroup]="productoForm" (ngSubmit)="abrirModalProducto()" class="form-grid">
-
     <div class="form-group">
       <label>Nombre del Producto *</label>
-      <input type="text" formControlName="nombre" placeholder="Ej. Laptop Gamer ASUS ROG Strix">
-      <span class="error-msg" *ngIf="productoForm.get('nombre')?.invalid && productoForm.get('nombre')?.touched">
+      <input type="text" formControlName="nombre" placeholder="Ej. Laptop Gamer ASUS ROG Strix" />
+      <span
+        class="error-msg"
+        *ngIf="productoForm.get('nombre')?.invalid && productoForm.get('nombre')?.touched"
+      >
         Ingresa el nombre del producto (mínimo 3 caracteres).
       </span>
     </div>
 
     <div class="form-group">
       <label>Marca *</label>
-      <input type="text" formControlName="marca" placeholder="Ej. ASUS, Logitech, Samsung">
-      <span class="error-msg" *ngIf="productoForm.get('marca')?.invalid && productoForm.get('marca')?.touched">
+      <input type="text" formControlName="marca" placeholder="Ej. ASUS, Logitech, Samsung" />
+      <span
+        class="error-msg"
+        *ngIf="productoForm.get('marca')?.invalid && productoForm.get('marca')?.touched"
+      >
         Ingresa una marca válida (mínimo 2 caracteres).
       </span>
     </div>
 
     <div class="form-group">
       <label>Precio (S/) *</label>
-      <input type="number" step="0.01" formControlName="precio" placeholder="Ej. 3499.90">
-      <span class="error-msg" *ngIf="productoForm.get('precio')?.invalid && productoForm.get('precio')?.touched">
+      <input type="number" step="0.01" formControlName="precio" placeholder="Ej. 3499.90" />
+      <span
+        class="error-msg"
+        *ngIf="productoForm.get('precio')?.invalid && productoForm.get('precio')?.touched"
+      >
         Ingresa un precio válido mayor a 0 y menor o igual a 50,000.
       </span>
     </div>
 
     <div class="form-group">
       <label>Stock (Unidades) *</label>
-      <input type="number" formControlName="stock" placeholder="Ej. 25">
-      <span class="error-msg" *ngIf="productoForm.get('stock')?.invalid && productoForm.get('stock')?.touched">
+      <input type="number" formControlName="stock" placeholder="Ej. 25" />
+      <span
+        class="error-msg"
+        *ngIf="productoForm.get('stock')?.invalid && productoForm.get('stock')?.touched"
+      >
         Ingresa una cantidad entera válida entre 1 y 1000.
       </span>
     </div>
 
     <div class="form-group full-width">
-      <label>Categoría *</label>
-      <select formControlName="categoria_id">
-        <option value="">-- Selecciona una categoría --</option>
-        <option *ngFor="let cat of categorias" [value]="cat.id">
-          {{ cat.nombre }}
-        </option>
-      </select>
-      <span class="error-msg" *ngIf="productoForm.get('categoria_id')?.invalid && productoForm.get('categoria_id')?.touched">
-        Debes seleccionar una categoría.
+      <label>ID de categoría (opcional)</label>
+      <input type="number" min="1" step="1" formControlName="categoriaId" placeholder="Ej. 1" />
+      <span class="field-help"
+        >Se envía como categoriaId según el contrato del backend. Déjalo vacío si no
+        corresponde.</span
+      >
+      <span
+        class="error-msg"
+        *ngIf="productoForm.get('categoriaId')?.invalid && productoForm.get('categoriaId')?.touched"
+      >
+        El ID de categoría debe ser un entero positivo.
       </span>
     </div>
 
-    <div class="form-group full-width">
-      <button type="submit" [disabled]="productoForm.invalid" class="btn-tech">
-        Previsualizar y Registrar Producto
+    <div class="form-group full-width form-actions">
+      <button type="submit" [disabled]="productoForm.invalid || guardando()" class="btn-tech">
+        {{ productoEditandoId() ? 'Previsualizar y Actualizar' : 'Previsualizar y Registrar' }}
+      </button>
+      <button
+        type="button"
+        *ngIf="productoEditandoId()"
+        (click)="cancelarEdicion()"
+        class="btn-secondary"
+      >
+        Cancelar edición
+      </button>
+    </div>
+  </form>
+
+  <hr class="divider" />
+
+  <section class="inventory-section">
+    <div class="inventory-heading">
+      <div>
+        <h3>Inventario de productos</h3>
+        <p>Listado recibido desde el backend</p>
+      </div>
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="cargarProductos()"
+        [disabled]="cargando()"
+      >
+        {{ cargando() ? 'Cargando...' : 'Actualizar lista' }}
       </button>
     </div>
 
-  </form>
+    <p class="loading-message" *ngIf="cargando()">Cargando productos...</p>
+    <p class="empty-message" *ngIf="!cargando() && productos().length === 0">
+      No hay productos para mostrar.
+    </p>
+
+    <div class="table-container" *ngIf="productos().length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Producto</th>
+            <th>Marca</th>
+            <th>Precio</th>
+            <th>Stock</th>
+            <th>Categoría ID</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let producto of productos()">
+            <td>#{{ producto.id }}</td>
+            <td class="product-name">{{ producto.nombre }}</td>
+            <td>{{ producto.marca }}</td>
+            <td>S/ {{ producto.precio | number: '1.2-2' }}</td>
+            <td>{{ producto.stock }}</td>
+            <td>{{ producto.categoriaId ?? '—' }}</td>
+            <td class="row-actions">
+              <button type="button" class="btn-edit" (click)="seleccionarParaEditar(producto)">
+                Editar
+              </button>
+              <button
+                type="button"
+                class="btn-delete"
+                (click)="eliminarProducto(producto)"
+                [disabled]="eliminandoId() === producto.id"
+              >
+                {{ eliminandoId() === producto.id ? 'Eliminando...' : 'Eliminar' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
 
-<div class="modal-backdrop" *ngIf="modalProductoAbierto" (click)="cerrarModalProducto()">
+<div class="modal-backdrop" *ngIf="modalProductoAbierto()" (click)="cerrarModalProducto()">
   <div class="modal-card" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>Vista Previa de Inventario</h3>
-      <button type="button" class="close-btn" (click)="cerrarModalProducto()" aria-label="Cerrar">&times;</button>
+      <button type="button" class="close-btn" (click)="cerrarModalProducto()" aria-label="Cerrar">
+        &times;
+      </button>
     </div>
 
-    <div class="modal-body" *ngIf="productoParaConfirmar">
-      <p class="modal-subtitle">Verifica la ficha técnica y el cálculo de valorización antes de ingresar al almacén:</p>
+    <div class="modal-body" *ngIf="productoParaConfirmar() as producto">
+      <p class="modal-subtitle">
+        Verifica la ficha técnica y el cálculo de valorización antes de ingresar al almacén:
+      </p>
 
       <div class="ficha-producto">
         <div class="ficha-top">
-          <span class="badge-categoria">{{ productoParaConfirmar.categoriaNombre }}</span>
-          <span class="badge-stock"
-                [class.critico]="productoParaConfirmar.estadoStock === 'Stock Crítico'"
-                [class.moderado]="productoParaConfirmar.estadoStock === 'Stock Moderado'"
-                [class.optimo]="productoParaConfirmar.estadoStock === 'Stock Óptimo'">
-            {{ productoParaConfirmar.estadoStock }}
+          <span class="badge-categoria"
+            >Categoría ID: {{ producto.categoriaId ?? 'Sin categoría' }}</span
+          >
+          <span
+            class="badge-stock"
+            [class.critico]="producto.estadoStock === 'Stock Crítico'"
+            [class.moderado]="producto.estadoStock === 'Stock Moderado'"
+            [class.optimo]="producto.estadoStock === 'Stock Óptimo'"
+          >
+            {{ producto.estadoStock }}
           </span>
         </div>
 
-        <h4 class="ficha-titulo">{{ productoParaConfirmar.nombre }}</h4>
-        <p class="ficha-marca">Marca: <strong>{{ productoParaConfirmar.marca }}</strong></p>
+        <h4 class="ficha-titulo">{{ producto.nombre }}</h4>
+        <p class="ficha-marca">
+          Marca: <strong>{{ producto.marca }}</strong>
+        </p>
 
         <div class="metricas-grid">
           <div class="metrica-box">
             <span class="metrica-label">Precio Unitario</span>
-            <span class="metrica-valor">S/ {{ productoParaConfirmar.precio | number:'1.2-2' }}</span>
+            <span class="metrica-valor">S/ {{ producto.precio | number: '1.2-2' }}</span>
           </div>
           <div class="metrica-box">
             <span class="metrica-label">Unidades Ingresadas</span>
-            <span class="metrica-valor">{{ productoParaConfirmar.stock }} unid.</span>
+            <span class="metrica-valor">{{ producto.stock }} unid.</span>
           </div>
           <div class="metrica-box total">
             <span class="metrica-label">Valorización Total del Lote</span>
-            <span class="metrica-valor destacado">S/ {{ productoParaConfirmar.valorTotalLote | number:'1.2-2' }}</span>
+            <span class="metrica-valor destacado"
+              >S/ {{ producto.valorTotalLote | number: '1.2-2' }}</span
+            >
           </div>
         </div>
       </div>
     </div>
 
     <div class="modal-footer">
-      <button type="button" class="btn-secondary" (click)="cerrarModalProducto()">Editar Ficha</button>
-      <button type="button" class="btn-tech btn-modal-confirm" (click)="confirmarRegistroProducto()">Confirmar Ingreso</button>
+      <button type="button" class="btn-secondary" (click)="cerrarModalProducto()">
+        Editar Ficha
+      </button>
+      <button
+        type="button"
+        class="btn-tech btn-modal-confirm"
+        (click)="confirmarRegistroProducto()"
+        [disabled]="guardando()"
+      >
+        {{
+          guardando()
+            ? 'Guardando...'
+            : productoEditandoId()
+              ? 'Confirmar Actualización'
+              : 'Confirmar Ingreso'
+        }}
+      </button>
     </div>
   </div>
 </div>

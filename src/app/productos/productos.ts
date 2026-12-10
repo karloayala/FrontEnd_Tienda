@@ -1,14 +1,10 @@
-import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, OnInit, signal } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ProductoRequest, ProductoResponse, ProductoService } from './producto.service';
 
-export interface ProductoPreview {
-  nombre: string;
-  marca: string;
-  precio: number;
-  stock: number;
-  categoria_id: number;
-  categoriaNombre: string;
+interface ProductoPreview extends ProductoRequest {
   valorTotalLote: number;
   estadoStock: 'Stock Crítico' | 'Stock Moderado' | 'Stock Óptimo';
 }
@@ -17,91 +13,199 @@ export interface ProductoPreview {
   selector: 'app-productos',
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './productos.html',
-  styleUrl: './productos.css'
+  styleUrl: './productos.css',
 })
-export class Productos {
+export class Productos implements OnInit {
   productoForm: FormGroup;
-  mensajeExito: boolean = false;
-  modalProductoAbierto: boolean = false;
-  productoParaConfirmar: ProductoPreview | null = null;
 
-  categorias = [
-    { id: 1, nombre: 'Laptops y Computadoras' },
-    { id: 2, nombre: 'Periféricos y Accesorios' },
-    { id: 3, nombre: 'Monitores y Pantallas' },
-    { id: 4, nombre: 'Componentes PC' },
-    { id: 5, nombre: 'Smartphones y Tablets' }
-  ];
+  productos = signal<ProductoResponse[]>([]);
+  cargando = signal(false);
+  guardando = signal(false);
+  eliminandoId = signal<number | null>(null);
+  mensajeExito = signal('');
+  mensajeError = signal('');
+  modalProductoAbierto = signal(false);
+  productoParaConfirmar = signal<ProductoPreview | null>(null);
+  productoEditandoId = signal<number | null>(null);
 
-  constructor(private fb: FormBuilder) {
+  constructor(
+    private fb: FormBuilder,
+    private productoService: ProductoService,
+  ) {
     this.productoForm = this.fb.group({
       nombre: ['', [Validators.required, Validators.minLength(3)]],
       marca: ['', [Validators.required, Validators.minLength(2)]],
-      precio: ['', [Validators.required, Validators.min(0.1), Validators.max(50000)]],
-      stock: ['', [Validators.required, Validators.min(1), Validators.max(1000), Validators.pattern('^[0-9]+$')]],
-      categoria_id: ['', Validators.required]
+      precio: [
+        null as number | null,
+        [Validators.required, Validators.min(0.1), Validators.max(50000)],
+      ],
+      stock: [
+        null as number | null,
+        [
+          Validators.required,
+          Validators.min(1),
+          Validators.max(1000),
+          Validators.pattern('^[0-9]+$'),
+        ],
+      ],
+      categoriaId: [null as number | null, [Validators.min(1), Validators.pattern('^[0-9]+$')]],
     });
   }
 
-  abrirModalProducto() {
-    if (this.productoForm.valid) {
-      const form = this.productoForm.value;
-      const precioNum = Number(form.precio);
-      const stockNum = Number(form.stock);
-      const catId = Number(form.categoria_id);
-      const categoriaEncontrada = this.categorias.find(c => c.id === catId);
+  ngOnInit(): void {
+    this.cargarProductos();
+  }
 
-      let estado: 'Stock Crítico' | 'Stock Moderado' | 'Stock Óptimo' = 'Stock Óptimo';
-      if (stockNum <= 5) {
-        estado = 'Stock Crítico';
-      } else if (stockNum <= 15) {
-        estado = 'Stock Moderado';
-      }
+  cargarProductos(): void {
+    this.cargando.set(true);
+    this.mensajeError.set('');
+    this.productoService.listar().subscribe({
+      next: (productos) => {
+        this.productos.set(productos);
+        this.cargando.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.cargando.set(false);
+        this.mensajeError.set(this.mensajeApi(error, 'No se pudieron cargar los productos.'));
+      },
+    });
+  }
 
-      this.productoParaConfirmar = {
-        nombre: form.nombre.trim(),
-        marca: form.marca.trim(),
-        precio: precioNum,
-        stock: stockNum,
-        categoria_id: catId,
-        categoriaNombre: categoriaEncontrada ? categoriaEncontrada.nombre : 'General',
-        valorTotalLote: precioNum * stockNum,
-        estadoStock: estado
-      };
-
-      this.modalProductoAbierto = true;
-    } else {
+  abrirModalProducto(): void {
+    if (this.productoForm.invalid) {
       this.productoForm.markAllAsTouched();
+      return;
     }
-  }
 
-  cerrarModalProducto() {
-    this.modalProductoAbierto = false;
-  }
+    const form = this.productoForm.getRawValue();
+    const precio = Number(form.precio);
+    const stock = Number(form.stock);
+    const estadoStock =
+      stock <= 5 ? 'Stock Crítico' : stock <= 15 ? 'Stock Moderado' : 'Stock Óptimo';
 
-  confirmarRegistroProducto() {
-    if (!this.productoParaConfirmar) return;
-
-    const productoModelo = {
-      nombre: this.productoParaConfirmar.nombre,
-      marca: this.productoParaConfirmar.marca,
-      precio: this.productoParaConfirmar.precio,
-      stock: this.productoParaConfirmar.stock,
-      categoria_id: this.productoParaConfirmar.categoria_id
-    };
-
-    console.log('=== NUEVO PRODUCTO REGISTRADO (MODELO ER) ===');
-    console.log(productoModelo);
-
-    this.modalProductoAbierto = false;
-    this.productoParaConfirmar = null;
-    this.mensajeExito = true;
-    this.productoForm.reset({
-      categoria_id: ''
+    this.productoParaConfirmar.set({
+      nombre: String(form.nombre).trim(),
+      marca: String(form.marca).trim(),
+      precio,
+      stock,
+      categoriaId: form.categoriaId ? Number(form.categoriaId) : null,
+      valorTotalLote: precio * stock,
+      estadoStock,
     });
+    this.modalProductoAbierto.set(true);
+  }
 
-    setTimeout(() => {
-      this.mensajeExito = false;
-    }, 4000);
+  cerrarModalProducto(): void {
+    this.modalProductoAbierto.set(false);
+  }
+
+  confirmarRegistroProducto(): void {
+    const producto = this.productoParaConfirmar();
+    if (!producto || this.guardando()) {
+      return;
+    }
+
+    const request: ProductoRequest = {
+      nombre: producto.nombre,
+      marca: producto.marca,
+      precio: producto.precio,
+      stock: producto.stock,
+      categoriaId: producto.categoriaId,
+    };
+    const id = this.productoEditandoId();
+
+    this.guardando.set(true);
+    this.mensajeExito.set('');
+    this.mensajeError.set('');
+
+    const operacion =
+      id === null
+        ? this.productoService.crear(request)
+        : this.productoService.actualizar(id, request);
+
+    operacion.subscribe({
+      next: (guardado) => {
+        this.guardando.set(false);
+        this.modalProductoAbierto.set(false);
+        this.productoParaConfirmar.set(null);
+        this.productoEditandoId.set(null);
+        this.resetFormulario();
+        this.mensajeExito.set(
+          id === null
+            ? `Producto "${guardado.nombre}" registrado correctamente.`
+            : `Producto "${guardado.nombre}" actualizado correctamente.`,
+        );
+        this.cargarProductos();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.guardando.set(false);
+        this.mensajeError.set(this.mensajeApi(error, 'No se pudo guardar el producto.'));
+      },
+    });
+  }
+
+  seleccionarParaEditar(producto: ProductoResponse): void {
+    this.productoEditandoId.set(producto.id);
+    this.mensajeError.set('');
+    this.mensajeExito.set('');
+    this.productoForm.patchValue({
+      nombre: producto.nombre,
+      marca: producto.marca,
+      precio: producto.precio,
+      stock: producto.stock,
+      categoriaId: producto.categoriaId,
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  cancelarEdicion(): void {
+    this.productoEditandoId.set(null);
+    this.resetFormulario();
+    this.mensajeError.set('');
+  }
+
+  eliminarProducto(producto: ProductoResponse): void {
+    if (!confirm(`¿Seguro que deseas eliminar "${producto.nombre}"?`)) {
+      return;
+    }
+
+    this.eliminandoId.set(producto.id);
+    this.mensajeExito.set('');
+    this.mensajeError.set('');
+    this.productoService.eliminar(producto.id).subscribe({
+      next: () => {
+        this.eliminandoId.set(null);
+        this.mensajeExito.set(`Producto "${producto.nombre}" eliminado correctamente.`);
+        this.cargarProductos();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.eliminandoId.set(null);
+        this.mensajeError.set(this.mensajeApi(error, 'No se pudo eliminar el producto.'));
+      },
+    });
+  }
+
+  private resetFormulario(): void {
+    this.productoForm.reset({
+      nombre: '',
+      marca: '',
+      precio: null,
+      stock: null,
+      categoriaId: null,
+    });
+  }
+
+  private mensajeApi(error: HttpErrorResponse, mensajePredeterminado: string): string {
+    const detalle = error.error?.error ?? error.error?.mensaje;
+    if (typeof detalle === 'string') {
+      return detalle;
+    }
+    if (error.status === 401) {
+      return 'Tu sesión expiró o no has iniciado sesión. Inicia sesión y vuelve a intentarlo.';
+    }
+    if (error.status === 403) {
+      return 'No tienes permisos para esta operación. Para crear, editar o eliminar productos necesitas una cuenta de empleado.';
+    }
+    return mensajePredeterminado;
   }
 }
