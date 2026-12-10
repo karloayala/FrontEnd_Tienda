@@ -4,9 +4,7 @@
   padding: 14px; display: flex; flex-direction: column;
 }
 .categoria { font-size: 13px; color: var(--muted); }
-.arte { position: relative; margin: 10px 0 12px; }
-.arte app-product-photo { aspect-ratio: 4 / 3; }
-.etiqueta { position: absolute; left: 10px; top: 10px; background: var(--surface); border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: 500; }
+.etiqueta { font-size: 12px; font-weight: 500; }
 .sin-stock { color: var(--bad); }
 .poco-stock { color: var(--warn); }
 h2 { font-size: 16px; font-weight: 600; line-height: 1.3; }

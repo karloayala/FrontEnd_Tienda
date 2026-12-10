@@ -22,7 +22,6 @@
           <h2 class="section-title">Productos</h2>
           @for (detalle of carrito.detalles; track detalle.id) {
             <div class="linea">
-              <app-product-photo class="mini" [nombre]="detalle.nombreProducto" />
               <div>
                 <span class="cell-main">{{ detalle.nombreProducto }}</span>
                 <span class="cell-sub">{{ detalle.precioUnitario | soles }} c/u</span>

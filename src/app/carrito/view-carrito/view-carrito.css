@@ -1,9 +1,8 @@
 .linea {
-  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto 100px auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 100px auto;
   gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line);
 }
 .linea:first-of-type { border-top: 0; }
-.mini { width: 48px; height: 48px; border-radius: 12px; }
 .cantidad { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; }
 .cantidad button { width: 30px; height: 30px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
 .cantidad button:disabled { opacity: .4; cursor: not-allowed; }
@@ -15,5 +14,5 @@
 .seguir { margin-top: 6px; }
 @media (max-width: 560px) {
   .linea { grid-template-columns: 48px minmax(0, 1fr) auto; }
-  .subtotal { grid-column: 2; text-align: left; }
+  .subtotal { grid-column: 1; text-align: left; }
 }

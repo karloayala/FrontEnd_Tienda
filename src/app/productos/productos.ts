@@ -7,13 +7,12 @@ import { CategoriaService } from '../categorias/services/categoria-service';
 import { Aviso, avisoDeError } from '../services/api-error';
 import { AvisoBox } from '../shared/aviso/aviso';
 import { Icon } from '../shared/icon/icon';
-import { ProductPhoto } from '../shared/product-photo/product-photo';
 import { SolesPipe } from '../shared/soles.pipe';
 
 /** CRUD de productos (EMPLEADO): tabla a la izquierda, formulario a la derecha. */
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule, AvisoBox, Icon, ProductPhoto, SolesPipe],
+  imports: [ReactiveFormsModule, AvisoBox, Icon, SolesPipe],
   templateUrl: './productos.html',
   styleUrl: './productos.css',
   changeDetection: ChangeDetectionStrategy.OnPush

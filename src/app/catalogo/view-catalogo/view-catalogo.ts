@@ -8,13 +8,12 @@ import { ToastService } from '../../shared/toast/toast.service';
 import { Aviso, avisoDeError, esError } from '../../services/api-error';
 import { AvisoBox } from '../../shared/aviso/aviso';
 import { Icon } from '../../shared/icon/icon';
-import { ProductPhoto } from '../../shared/product-photo/product-photo';
 import { SolesPipe } from '../../shared/soles.pipe';
 
 /** Catálogo del cliente: productos por categoría y botón para agregar al carrito. */
 @Component({
   selector: 'app-view-catalogo',
-  imports: [AvisoBox, Icon, ProductPhoto, SolesPipe],
+  imports: [AvisoBox, Icon, SolesPipe],
   templateUrl: './view-catalogo.html',
   styleUrl: './view-catalogo.css',
   changeDetection: ChangeDetectionStrategy.OnPush

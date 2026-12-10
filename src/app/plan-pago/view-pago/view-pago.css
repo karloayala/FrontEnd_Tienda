@@ -1,5 +1,4 @@
-.linea { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; }
-.mini { width: 44px; height: 44px; border-radius: 12px; }
+.linea { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; }
 .separado { margin-top: 20px; }
 .ayuda { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
 .simulacion { transition: opacity .15s; }

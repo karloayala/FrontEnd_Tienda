@@ -12,7 +12,6 @@ import { Aviso, avisoDeError, esError } from '../../services/api-error';
 import { AvisoBox } from '../../shared/aviso/aviso';
 import { EstadoBadge } from '../../shared/estado-badge/estado-badge';
 import { Icon } from '../../shared/icon/icon';
-import { ProductPhoto } from '../../shared/product-photo/product-photo';
 import { SolesPipe } from '../../shared/soles.pipe';
 
 /**
@@ -22,7 +21,7 @@ import { SolesPipe } from '../../shared/soles.pipe';
  */
 @Component({
   selector: 'app-view-pago',
-  imports: [RouterLink, AvisoBox, EstadoBadge, Icon, ProductPhoto, SolesPipe],
+  imports: [RouterLink, AvisoBox, EstadoBadge, Icon, SolesPipe],
   templateUrl: './view-pago.html',
   styleUrl: './view-pago.css',
   changeDetection: ChangeDetectionStrategy.OnPush

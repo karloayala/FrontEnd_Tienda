@@ -50,7 +50,6 @@
 
           @for (detalle of pedido.detalles; track detalle.id) {
             <div class="linea">
-              <app-product-photo class="mini" [nombre]="detalle.productoNombre" />
               <span class="cell-main">{{ detalle.productoNombre }}<span class="cell-sub">{{ detalle.precioUnitario | soles }} c/u</span></span>
               <span class="muted">× {{ detalle.cantidad }}</span>
             </div>

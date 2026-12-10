@@ -29,14 +29,11 @@
       @for (producto of productosVisibles(); track producto.id) {
         <article class="producto" [class.agotado]="producto.stock === 0">
           <span class="categoria">{{ nombreCategoria(producto.categoriaId) }}</span>
-          <div class="arte">
-            <app-product-photo [nombre]="producto.nombre" [marca]="producto.marca" />
-            @if (producto.stock === 0) {
-              <span class="etiqueta sin-stock">Agotado</span>
-            } @else if (producto.stock <= 3) {
-              <span class="etiqueta poco-stock">Quedan {{ producto.stock }}</span>
-            }
-          </div>
+          @if (producto.stock === 0) {
+            <span class="etiqueta sin-stock">Agotado</span>
+          } @else if (producto.stock <= 3) {
+            <span class="etiqueta poco-stock">Quedan {{ producto.stock }}</span>
+          }
           <h2>{{ producto.nombre }}</h2>
           <span class="marca">{{ producto.marca }}</span>
           <div class="pie">

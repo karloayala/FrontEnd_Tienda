@@ -6,7 +6,6 @@ import { PedidoService } from '../../pedido/services/pedido-service';
 import { Aviso, avisoDeError, esError } from '../../services/api-error';
 import { AvisoBox } from '../../shared/aviso/aviso';
 import { Icon } from '../../shared/icon/icon';
-import { ProductPhoto } from '../../shared/product-photo/product-photo';
 import { SolesPipe } from '../../shared/soles.pipe';
 
 /**
@@ -16,7 +15,7 @@ import { SolesPipe } from '../../shared/soles.pipe';
  */
 @Component({
   selector: 'app-view-carrito',
-  imports: [RouterLink, AvisoBox, Icon, ProductPhoto, SolesPipe],
+  imports: [RouterLink, AvisoBox, Icon, SolesPipe],
   templateUrl: './view-carrito.html',
   styleUrl: './view-carrito.css',
   changeDetection: ChangeDetectionStrategy.OnPush
