@@ -1,0 +1,17 @@
+.lista { display: grid; gap: 16px; }
+.cabecera { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+h2 { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+p { margin: 2px 0 0; font-size: 14px; }
+.resto { text-align: right; }
+.resto span { display: block; font-size: 13px; }
+.resto strong { font-size: 20px; }
+.progreso { height: 6px; background: var(--line); border-radius: 6px; overflow: hidden; width: 220px; margin: 12px 0 0; }
+.progreso span { display: block; height: 100%; background: var(--sky-dark); transition: width .3s; }
+.metodo { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; font-size: 14px; }
+.metodo label { color: var(--muted); }
+.metodo select { width: auto; }
+.cuotas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.cuota { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.cuota strong { font-size: 17px; }
+.cuota .btn { margin-top: 6px; }
+.espera { margin-top: 6px; font-size: 13px; color: var(--muted); background: var(--soft); border-radius: 9px; padding: 6px 8px; text-align: center; }

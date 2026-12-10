@@ -1,0 +1,64 @@
+<div class="page">
+  <header class="page-bar">
+    <div>
+      <h1>Proveedores</h1>
+    </div>
+    <span class="spacer"></span>
+    <form class="search" (submit)="$event.preventDefault(); buscar()">
+      <app-icon name="search" />
+      <input type="search" placeholder="Buscar por nombre" aria-label="Buscar proveedor por nombre"
+             [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" (search)="buscar()" />
+    </form>
+    <button type="button" class="btn btn-dark" (click)="aviso.set(null); editor.showModal()"><app-icon name="plus" /> Nuevo proveedor</button>
+  </header>
+
+  @if (!editor.open) { <app-aviso [aviso]="aviso()" /> }
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Proveedor</th><th>Contacto</th><th>Teléfono</th></tr></thead>
+      <tbody>
+        @if (cargando()) { <tr><td colspan="3" class="empty">Cargando proveedores…</td></tr> }
+        @else {
+          @for (p of proveedores(); track p.id) {
+            <tr>
+              <td class="cell-main">{{ p.nombre }}<span class="cell-sub">ID {{ p.id }}</span></td>
+              <td>{{ p.contacto }}</td>
+              <td class="num">{{ p.telefono }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3" class="empty">{{ busqueda() ? 'Ningún proveedor coincide con la búsqueda.' : 'Registra el primer proveedor con el formulario.' }}</td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+
+  <dialog #editor class="editor-admin" aria-labelledby="titulo-editor" (cancel)="guardando() && $event.preventDefault()">
+    <form [formGroup]="form" (ngSubmit)="registrar()" novalidate>
+      <h2 id="titulo-editor">Nuevo proveedor</h2>
+      <app-aviso [aviso]="aviso()" />
+      <p class="card-sub">Luego podrás registrar compras a este proveedor.</p>
+      <div class="field">
+        <label for="nombre">Nombre o razón social</label>
+        <input id="nombre" formControlName="nombre" />
+        @if (invalido('nombre')) { <p class="error">Mínimo 3 caracteres.</p> }
+      </div>
+      <div class="field">
+        <label for="contacto">Persona de contacto</label>
+        <input id="contacto" formControlName="contacto" />
+        @if (invalido('contacto')) { <p class="error">Escribe un nombre de contacto.</p> }
+      </div>
+      <div class="field">
+        <label for="telefono">Teléfono</label>
+        <input id="telefono" formControlName="telefono" inputmode="tel" placeholder="987654321" />
+        @if (invalido('telefono')) { <p class="error">De 6 a 15 números.</p> }
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="guardando()">
+        @if (guardando()) { <span class="spinner"></span> Registrando… } @else { Registrar proveedor }
+      </button>
+      <button type="button" class="btn" [disabled]="guardando()" (click)="editor.close()">Cerrar</button>
+    </form>
+  </dialog>
+</div>

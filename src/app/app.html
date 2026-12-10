@@ -1,36 +1,44 @@
-<nav class="navbar">
-  <div class="nav-left">
-    <button class="hamburger-btn" (click)="toggleMenu()" aria-label="Abrir menú">
-      <span></span>
-      <span></span>
-      <span></span>
-    </button>
-    <div class="logo">TechNova <span>Store</span></div>
+@if (auth.usuarioActual(); as usuario) {
+  <div class="shell">
+    <aside class="side" aria-label="Menú principal">
+      <a class="logo" [routerLink]="auth.rutaInicio()">
+        <span class="logo-mark"><app-icon name="logo" [size]="20" /></span>
+        <span class="logo-text">TechNova</span>
+      </a>
+
+      <nav>
+        @for (grupo of menu(); track grupo.titulo) {
+          <p class="grupo">{{ grupo.titulo }}</p>
+          @for (enlace of grupo.enlaces; track enlace.ruta) {
+            <a class="nav" [routerLink]="enlace.ruta" routerLinkActive="activo" [attr.aria-label]="enlace.texto">
+              <app-icon [name]="enlace.icono" [size]="19" />
+              <span class="nav-texto">{{ enlace.texto }}</span>
+              @if (enlace.ruta === '/carrito' && carrito.cantidadItems() > 0) {
+                <span class="contador" aria-label="productos en el carrito">{{ carrito.cantidadItems() }}</span>
+              }
+            </a>
+          }
+        }
+      </nav>
+
+      <div class="cuenta">
+        <div class="usuario">
+          <span class="avatar">{{ iniciales(usuario.nombre) }}</span>
+          <span class="usuario-texto">{{ usuario.nombre }}<small>{{ usuario.rol === 'EMPLEADO' ? 'Empleado' : 'Cliente' }}</small></span>
+        </div>
+        <button type="button" class="nav salir" (click)="cerrarSesion()" aria-label="Cerrar sesión">
+          <app-icon name="logout" [size]="19" />
+          <span class="nav-texto">Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="contenido">
+      <router-outlet />
+    </main>
   </div>
+} @else {
+  <router-outlet />
+}
 
-  <div class="nav-links" [class.open]="menuAbierto">
-    <a routerLink="/clientes" routerLinkActive="active" (click)="cerrarMenu()">Clientes</a>
-    <a routerLink="/productos" routerLinkActive="active" (click)="cerrarMenu()">Productos</a>
-    <a routerLink="/pedidos" routerLinkActive="active" (click)="cerrarMenu()">Pedidos</a>
-    <a routerLink="/pagos" routerLinkActive="active" (click)="cerrarMenu()">Plan de Pagos</a>
-
-    <ng-container *ngIf="authService.usuarioActual() as user; else sinSesion">
-      <span style="color: #38bdf8; font-size: 0.85rem; padding: 0.4rem 0.6rem;">
-        {{ user.nombre }} ({{ user.rol }})
-      </span>
-      <a href="javascript:void(0)" (click)="cerrarSesion()" style="color: #fca5a5;">Salir</a>
-    </ng-container>
-
-    <ng-template #sinSesion>
-      <a routerLink="/login" routerLinkActive="active" (click)="cerrarMenu()">Iniciar Sesión</a>
-    </ng-template>
-  </div>
-</nav>
-
-<main class="main-container">
-  <router-outlet></router-outlet>
-</main>
-
-<footer class="footer">
-  <p>© 2026 TechNova Store — Sistema de Gestión Comercial</p>
-</footer>
+<app-toast />

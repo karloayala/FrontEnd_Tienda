@@ -1,0 +1,60 @@
+<div class="page">
+  <header class="page-bar">
+    <h1>Mi carrito</h1>
+  </header>
+    <div class="pasos-compra" aria-label="Pasos de la compra">
+      <span aria-current="step">1. Carrito</span><span>2. Pago</span>
+    </div>
+
+  <app-aviso [aviso]="aviso()" />
+
+  @if (cargando()) {
+    <p class="empty">Cargando tu carrito…</p>
+  } @else if (carritoService.carrito(); as carrito) {
+    @if (carrito.detalles.length === 0) {
+      <div class="card empty">
+        <p>Tu carrito está vacío. Agrega productos desde el catálogo.</p>
+        <a class="btn btn-primary" routerLink="/catalogo">Ver catálogo</a>
+      </div>
+    } @else {
+      <div class="two-col">
+        <section class="card">
+          <h2 class="section-title">Productos</h2>
+          @for (detalle of carrito.detalles; track detalle.id) {
+            <div class="linea">
+              <app-product-photo class="mini" [nombre]="detalle.nombreProducto" />
+              <div>
+                <span class="cell-main">{{ detalle.nombreProducto }}</span>
+                <span class="cell-sub">{{ detalle.precioUnitario | soles }} c/u</span>
+              </div>
+              <div class="cantidad" role="group" [attr.aria-label]="'Cantidad de ' + detalle.nombreProducto">
+                <button type="button" (click)="cambiarCantidad(detalle, detalle.cantidad - 1)" [disabled]="actualizandoId() !== null || generando()" aria-label="Quitar uno">
+                  <app-icon name="minus" [size]="16" />
+                </button>
+                <span aria-live="polite">{{ detalle.cantidad }}</span>
+                <button type="button" (click)="cambiarCantidad(detalle, detalle.cantidad + 1)" [disabled]="actualizandoId() !== null || generando()" aria-label="Agregar uno">
+                  <app-icon name="plus" [size]="16" />
+                </button>
+              </div>
+              <span class="subtotal num">{{ detalle.subtotal | soles }}</span>
+              <button type="button" class="btn btn-ghost btn-icon btn-danger" (click)="quitar(detalle)"
+                      [disabled]="actualizandoId() !== null || generando()" [attr.aria-label]="'Quitar ' + detalle.nombreProducto">
+                <app-icon name="trash" />
+              </button>
+            </div>
+          }
+          <p class="nota">Al generar el pedido apartamos el stock para ti. Luego eliges cómo pagar.</p>
+        </section>
+
+        <aside class="card sticky">
+          <div class="fila"><span>Productos ({{ carritoService.cantidadItems() }})</span><span class="num">{{ carrito.total | soles }}</span></div>
+          <div class="total"><span>Total</span><span class="num">{{ carrito.total | soles }}</span></div>
+          <button type="button" class="btn btn-primary btn-block btn-lg" (click)="generarPedido()" [disabled]="generando() || actualizandoId() !== null">
+            @if (generando()) { <span class="spinner"></span> Generando pedido… } @else { Generar pedido }
+          </button>
+          <a class="btn btn-ghost btn-block seguir" routerLink="/catalogo">Seguir comprando</a>
+        </aside>
+      </div>
+    }
+  }
+</div>

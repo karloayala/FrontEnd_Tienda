@@ -1,79 +1,79 @@
-<div class="login-wrapper">
-  <div class="login-card">
-    <div class="login-header">
-      <h2>TechNova <span>Store</span></h2>
-      <p>{{ modo === 'login' ? 'Inicia sesión para gestionar la tienda' : 'Crea una cuenta de cliente' }}</p>
+<div class="login">
+  <section class="marca" aria-hidden="true">
+    <span class="logo-mark"><app-icon name="logo" [size]="26" /></span>
+    <h2>TechNova Store</h2>
+  </section>
+
+  <section class="card panel">
+    <div class="steps tabs" role="tablist">
+      <button type="button" role="tab" [attr.aria-selected]="modo() === 'login'" [class.on]="modo() === 'login'" (click)="cambiarModo('login')">Iniciar sesión</button>
+      <button type="button" role="tab" [attr.aria-selected]="modo() === 'registro'" [class.on]="modo() === 'registro'" (click)="cambiarModo('registro')">Crear cuenta</button>
     </div>
 
-    <div class="tabs">
-      <button type="button" [class.active]="modo === 'login'" (click)="cambiarModo('login')">
-        Iniciar Sesión
-      </button>
-      <button type="button" [class.active]="modo === 'registro'" (click)="cambiarModo('registro')">
-        Crear Cuenta
-      </button>
-    </div>
+    <app-aviso [aviso]="aviso()" />
 
-    <div class="alert-success" *ngIf="mensajeExito">{{ mensajeExito }}</div>
-    <div class="alert-error" *ngIf="mensajeError">{{ mensajeError }}</div>
-
-    <!-- FORMULARIO DE LOGIN -->
-    <form *ngIf="modo === 'login'" [formGroup]="loginForm" (ngSubmit)="iniciarSesion()" class="form-stack">
-      <div class="form-group">
-        <label>Correo Electrónico *</label>
-        <input type="email" formControlName="email" placeholder="usuario@correo.com">
-      </div>
-
-      <div class="form-group">
-        <label>Contraseña *</label>
-        <input type="password" formControlName="password" placeholder="Ingresa tu contraseña">
-      </div>
-
-      <button type="submit" class="btn-primary" [disabled]="cargando">
-        {{ cargando ? 'Ingresando...' : 'Ingresar al Sistema' }}
-      </button>
-    </form>
-
-    <!-- FORMULARIO DE REGISTRO (POST /api/auth/signup) -->
-    <form *ngIf="modo === 'registro'" [formGroup]="registroForm" (ngSubmit)="registrarCuenta()" class="form-grid">
-      <div class="form-group full-width">
-        <label>Nombre Completo *</label>
-        <input type="text" formControlName="nombre" placeholder="Ej. Cinthia Blanco">
-      </div>
-
-      <div class="form-group">
-        <label>Documento (DNI / RUC) *</label>
-        <input type="text" formControlName="documento" placeholder="Ej. 12345678">
-      </div>
-
-      <div class="form-group">
-        <label>Contraseña *</label>
-        <input type="password" formControlName="password" placeholder="Mínimo 4 caracteres">
-      </div>
-
-      <div class="form-group full-width">
-        <label>Correo Electrónico *</label>
-        <input type="email" formControlName="email" placeholder="cliente@correo.com">
-      </div>
-
-      <div class="form-group full-width">
-        <label>Dirección (Calle y número) *</label>
-        <input type="text" formControlName="calle" placeholder="Ej. Av. Arequipa 123">
-      </div>
-
-      <div class="form-group">
-        <label>Ciudad *</label>
-        <input type="text" formControlName="ciudad" placeholder="Ej. Lima">
-      </div>
-
-      <div class="form-group">
-        <label>Código Postal *</label>
-        <input type="text" formControlName="codigoPostal" placeholder="Ej. 15001">
-      </div>
-
-      <button type="submit" class="btn-primary full-width" [disabled]="cargando">
-        {{ cargando ? 'Registrando...' : 'Registrar Cuenta' }}
-      </button>
-    </form>
-  </div>
+    @if (modo() === 'login') {
+      <form [formGroup]="loginForm" (ngSubmit)="iniciarSesion()" novalidate>
+        <h1>Bienvenido de nuevo</h1>
+        <div class="field">
+          <label for="email">Correo</label>
+          <input id="email" type="email" formControlName="email" autocomplete="email" placeholder="nombre@gmail.com" />
+          @if (invalido('login', 'email')) { <p class="error">Escribe un correo válido.</p> }
+        </div>
+        <div class="field">
+          <label for="password">Contraseña</label>
+          <input id="password" type="password" formControlName="password" autocomplete="current-password" />
+          @if (invalido('login', 'password')) { <p class="error">Escribe tu contraseña.</p> }
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit" [disabled]="cargando()">
+          @if (cargando()) { <span class="spinner"></span> Entrando… } @else { Iniciar sesión }
+        </button>
+      </form>
+    } @else {
+      <form [formGroup]="registroForm" (ngSubmit)="registrarCuenta()" novalidate>
+        <h1>Crea tu cuenta</h1>
+        <div class="field-row">
+          <div class="field">
+            <label for="nombre">Nombre completo</label>
+            <input id="nombre" formControlName="nombre" autocomplete="name" />
+            @if (invalido('registro', 'nombre')) { <p class="error">Mínimo 3 letras.</p> }
+          </div>
+          <div class="field">
+            <label for="documento">DNI o RUC</label>
+            <input id="documento" formControlName="documento" inputmode="numeric" />
+            @if (invalido('registro', 'documento')) { <p class="error">De 8 a 11 números.</p> }
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="remail">Correo</label>
+            <input id="remail" type="email" formControlName="email" autocomplete="email" />
+            @if (invalido('registro', 'email')) { <p class="error">Escribe un correo válido.</p> }
+          </div>
+          <div class="field">
+            <label for="rpassword">Contraseña</label>
+            <input id="rpassword" type="password" formControlName="password" autocomplete="new-password" />
+            @if (invalido('registro', 'password')) { <p class="error">Mínimo 4 caracteres.</p> }
+          </div>
+        </div>
+        <div class="field">
+          <label for="calle">Dirección</label>
+          <input id="calle" formControlName="calle" autocomplete="street-address" placeholder="Av. Principal 100" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ciudad">Ciudad</label>
+            <input id="ciudad" formControlName="ciudad" autocomplete="address-level2" />
+          </div>
+          <div class="field">
+            <label for="cp">Código postal</label>
+            <input id="cp" formControlName="codigoPostal" autocomplete="postal-code" />
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit" [disabled]="cargando()">
+          @if (cargando()) { <span class="spinner"></span> Creando cuenta… } @else { Crear cuenta }
+        </button>
+      </form>
+    }
+  </section>
 </div>

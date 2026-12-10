@@ -1,0 +1,99 @@
+<div class="page">
+  <header class="page-bar">
+    <h1>{{ resultado() ? 'Compra finalizada' : 'Pago del pedido #' + pedidoId() }}</h1>
+  </header>
+  @if (!resultado()) {
+    <div class="pasos-compra" aria-label="Pasos de la compra">
+      <span>1. Carrito</span><span aria-current="step">2. Pago</span>
+    </div>
+  }
+
+  <app-aviso [aviso]="aviso()" />
+
+  @if (resultado(); as r) {
+    <section class="card exito" aria-label="Resumen de la compra">
+      <h2>Venta #{{ r.venta.id }} registrada</h2>
+      <dl class="recibo">
+        <div><dt>Pagaste</dt><dd class="num">{{ r.primerPago.monto | soles }}</dd></div>
+        <div><dt>Método de pago</dt><dd>{{ nombreMetodo() }}</dd></div>
+        <div><dt>Modalidad</dt><dd>{{ r.planPago.cantCuotas === 1 ? 'Al contado' : r.planPago.cantCuotas + ' cuotas' }}</dd></div>
+      </dl>
+      @if (r.planPago.cantCuotas > 1) {
+        <h2 class="section-title">Plan de pago</h2>
+        <ul class="cuotas">
+          @for (cuota of r.planPago.cuotas; track cuota.id) {
+            <li class="cuota">
+              <span>Cuota {{ cuota.numeroCuota }} · {{ cuota.fechaVencimiento.slice(0, 10) }}</span>
+              <strong class="num">{{ cuota.monto | soles }}</strong>
+              <app-estado-badge [estado]="cuota.estado" />
+            </li>
+          }
+        </ul>
+      }
+      <div class="acciones">
+        <a class="btn btn-primary" routerLink="/mis-compras">Ver mis compras</a>
+        <a class="btn" routerLink="/catalogo">Seguir comprando</a>
+      </div>
+    </section>
+  } @else if (cargando()) {
+    <p class="empty">Cargando el pedido…</p>
+  } @else if (pedido(); as pedido) {
+    @if (pedido.estado !== 'PENDIENTE') {
+      <div class="card empty">
+        <p>Este pedido está <app-estado-badge [estado]="pedido.estado" /> y ya no se puede pagar.</p>
+        <a class="btn" routerLink="/mis-pedidos">Ver mis pedidos</a>
+      </div>
+    } @else {
+      <div class="two-col">
+        <section class="card">
+          <p class="pedido-generado">Pedido #{{ pedido.id }} generado</p>
+
+          @for (detalle of pedido.detalles; track detalle.id) {
+            <div class="linea">
+              <app-product-photo class="mini" [nombre]="detalle.productoNombre" />
+              <span class="cell-main">{{ detalle.productoNombre }}<span class="cell-sub">{{ detalle.precioUnitario | soles }} c/u</span></span>
+              <span class="muted">× {{ detalle.cantidad }}</span>
+            </div>
+          }
+
+          <h2 class="section-title separado">Cuotas</h2>
+          <div class="seg" role="group" aria-label="Número de cuotas">
+            @for (n of opcionesCuotas; track n) {
+              <button type="button" [attr.aria-pressed]="cantCuotas() === n" (click)="elegirCuotas(n)" [disabled]="pagando()">{{ n }}</button>
+            }
+          </div>
+          <p class="ayuda">{{ cantCuotas() === 1 ? 'Al contado: pagas todo hoy.' : 'Pagas la primera hoy y las demás cada mes.' }}</p>
+
+          <h2 class="section-title separado">Método de pago</h2>
+          <div class="chips" role="group" aria-label="Método de pago">
+            @for (m of metodos; track m.valor) {
+              <button type="button" [attr.aria-pressed]="metodo() === m.valor" (click)="metodo.set(m.valor)" [disabled]="pagando()">
+                <app-icon [name]="m.icono" [size]="16" /> {{ m.texto }}
+              </button>
+            }
+          </div>
+
+          <h2 class="section-title separado">{{ cantCuotas() === 1 ? 'Pago al contado' : 'Tus ' + cantCuotas() + ' cuotas' }}</h2>
+          <div class="simulacion" [class.actualizando]="simulando()" aria-live="polite">
+            @for (monto of simulacion()?.montos ?? []; track $index) {
+              <div [class.hoy]="$index === 0"><span>{{ cuandoSePaga($index) }}</span><span class="num">{{ monto | soles }}</span></div>
+            }
+          </div>
+        </section>
+
+        <aside class="card sticky">
+          <div class="fila"><span>Total del pedido</span><span class="num">{{ pedido.total | soles }}</span></div>
+          <div class="total"><span>Pagas hoy</span><span class="num">{{ pagaHoy() | soles }}</span></div>
+          <button type="button" class="btn btn-dark btn-block" (click)="finalizarCompra()"
+                  [disabled]="pagando() || simulando() || cancelando() || pagaHoy() === null">
+            @if (pagando()) { <span class="spinner"></span> Procesando pago… }
+            @else { Pagar }
+          </button>
+          <button type="button" class="btn btn-ghost btn-block btn-danger cancelar" (click)="cancelarPedido()" [disabled]="pagando() || cancelando()">
+            {{ cancelando() ? 'Cancelando…' : 'Cancelar pedido' }}
+          </button>
+        </aside>
+      </div>
+    }
+  }
+</div>

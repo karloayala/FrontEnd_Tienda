@@ -1,135 +1,34 @@
-
-<div class="modal-overlay" (click)="cerrarModal()">
-
-  <div class="modal-container" (click)="$event.stopPropagation()">
-
-    <div class="modal-header">
-      <div>
-        <h2>Detalle del pedido</h2>
-        <p *ngIf="pedido">Pedido #{{ pedido.id }}</p>
-      </div>
-
-      <button class="btn-cerrar" (click)="cerrarModal()">
-        &times;
-      </button>
+<div class="modal-backdrop" (click)="cerrar.emit()">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-pedido" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h2 id="titulo-pedido">Pedido #{{ pedido().id }} <app-estado-badge [estado]="pedido().estado" /></h2>
+      <button type="button" class="btn btn-ghost btn-icon" (click)="cerrar.emit()" aria-label="Cerrar"><app-icon name="x" /></button>
     </div>
 
-    <div class="modal-body" *ngIf="pedido">
+    <dl class="datos">
+      <div><dt>Cliente</dt><dd>{{ pedido().clienteNombre }}</dd></div>
+      <div><dt>Documento</dt><dd>{{ pedido().clienteDocumento }}</dd></div>
+      <div><dt>Fecha</dt><dd>{{ pedido().fecha | date: 'd MMM y, HH:mm' }}</dd></div>
+      <div><dt>Venta</dt><dd>{{ pedido().ventaId ? '#' + pedido().ventaId : 'Sin venta' }}</dd></div>
+    </dl>
 
-      <!-- INFORMACIÓN GENERAL -->
-      <section class="seccion-detalle">
-
-        <h3>Información del pedido</h3>
-
-        <div class="datos-grid">
-          <div>
-            <span>Fecha</span>
-            <strong>{{ pedido.fecha | date:'dd/MM/yyyy HH:mm' }}</strong>
-          </div>
-
-          <div>
-            <span>Estado</span>
-            <strong>{{ pedido.estado }}</strong>
-          </div>
-
-          <div>
-            <span>ID del pedido</span>
-            <strong>#{{ pedido.id }}</strong>
-          </div>
-
-          <div>
-            <span>Venta asociada</span>
-            <strong>{{ pedido.ventaId ?? 'Sin venta' }}</strong>
-          </div>
-        </div>
-
-      </section>
-
-      <!-- INFORMACIÓN DEL CLIENTE -->
-      <section class="seccion-detalle">
-
-        <h3>Información del cliente</h3>
-
-        <div class="datos-grid">
-          <div>
-            <span>Cliente</span>
-            <strong>{{ pedido.clienteNombre }}</strong>
-          </div>
-
-          <div>
-            <span>Documento</span>
-            <strong>{{ pedido.clienteDocumento }}</strong>
-          </div>
-
-          <div>
-            <span>ID del cliente</span>
-            <strong>{{ pedido.clienteId }}</strong>
-          </div>
-        </div>
-
-      </section>
-
-      <!-- PRODUCTOS -->
-      <section class="seccion-detalle">
-
-        <h3>Productos del pedido</h3>
-
-        <div class="productos-tabla">
-
-          <table>
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th>Cantidad</th>
-                <th>Precio</th>
-                <th>Subtotal</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr *ngFor="let detalle of pedido.detalles">
-                <td>
-                  <strong>{{ detalle.productoNombre }}</strong>
-                  <small>ID: {{ detalle.productoId }}</small>
-                </td>
-
-                <td>{{ detalle.cantidad }}</td>
-
-                <td>
-                  {{ detalle.precioUnitario | currency:'PEN':'symbol':'1.2-2' }}
-                </td>
-
-                <td>
-                  {{ detalle.subtotal | currency:'PEN':'symbol':'1.2-2' }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div *ngIf="pedido.detalles.length === 0" class="sin-productos">
-            Este pedido no tiene detalles registrados.
-          </div>
-
-        </div>
-
-      </section>
-
-      <!-- TOTAL -->
-      <div class="total-container">
-        <span>Total del pedido</span>
-        <strong>
-          {{ pedido.total | currency:'PEN':'symbol':'1.2-2' }}
-        </strong>
-      </div>
-
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Producto</th><th class="right">Cantidad</th><th class="right">Precio</th><th class="right">Subtotal</th></tr></thead>
+        <tbody>
+          @for (d of pedido().detalles; track d.id) {
+            <tr>
+              <td>{{ d.productoNombre }}</td>
+              <td class="right num">{{ d.cantidad }}</td>
+              <td class="right num">{{ d.precioUnitario | soles }}</td>
+              <td class="right num">{{ d.subtotal | soles }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr><td colspan="3" class="right"><strong>Total</strong></td><td class="right num"><strong>{{ pedido().total | soles }}</strong></td></tr>
+        </tfoot>
+      </table>
     </div>
-
-    <div class="modal-footer">
-      <button class="btn-cerrar-footer" (click)="cerrarModal()">
-        Cerrar
-      </button>
-    </div>
-
-  </div>
-
+  </section>
 </div>

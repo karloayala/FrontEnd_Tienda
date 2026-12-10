@@ -1,0 +1,36 @@
+<div class="page">
+  <header class="page-bar"><h1>Mis pedidos</h1></header>
+
+  <app-aviso [aviso]="aviso()" />
+
+  @if (cargando()) {
+    <p class="empty">Cargando tus pedidos…</p>
+  } @else {
+    <div class="lista">
+      @for (pedido of pedidos(); track pedido.id) {
+        <article class="card pedido">
+          <div>
+            <h2>Pedido #{{ pedido.id }} <app-estado-badge [estado]="pedido.estado" /></h2>
+            <p class="muted">{{ pedido.fecha | date: 'd MMM y, HH:mm' }} · {{ resumen(pedido) }}</p>
+          </div>
+          <strong class="num total">{{ pedido.total | soles }}</strong>
+          <div class="acciones">
+            @if (pedido.estado === 'PENDIENTE') {
+              <button type="button" class="btn btn-ghost btn-danger" (click)="cancelar(pedido)" [disabled]="cancelandoId() !== null">
+                {{ cancelandoId() === pedido.id ? 'Cancelando…' : 'Cancelar' }}
+              </button>
+              <a class="btn btn-primary" [routerLink]="['/pago', pedido.id]">Pagar pedido</a>
+            } @else if (pedido.ventaId) {
+              <a class="btn" routerLink="/mis-compras">Ver venta #{{ pedido.ventaId }}</a>
+            }
+          </div>
+        </article>
+      } @empty {
+        <div class="card empty">
+          <p>Todavía no tienes pedidos. Arma tu carrito y genera el primero.</p>
+          <a class="btn btn-primary" routerLink="/catalogo">Ver catálogo</a>
+        </div>
+      }
+    </div>
+  }
+</div>

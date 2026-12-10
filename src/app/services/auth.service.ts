@@ -1,7 +1,9 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap, switchMap, map, catchError, of } from 'rxjs';
-import { environment } from '../../environments/environment.development';
+import { Observable, catchError, map, of, shareReplay, switchMap, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
+
+export type Rol = 'CLIENTE' | 'EMPLEADO';
 
 export interface LoginRequest {
   email: string;
@@ -22,7 +24,7 @@ export interface AuthResponse {
   id: number;
   nombre: string;
   email: string;
-  rol: 'CLIENTE' | 'EMPLEADO';
+  rol: Rol;
 }
 
 export interface CsrfTokenResponse {
@@ -30,21 +32,28 @@ export interface CsrfTokenResponse {
   headerName: string;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+/**
+ * Sesión del usuario (cookie de Spring Security + token CSRF).
+ * Todas las peticiones salen con withCredentials gracias a csrfInterceptor.
+ */
+@Injectable({ providedIn: 'root' })
 export class AuthService {
+  private http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}/auth`;
-  usuarioActual = signal<AuthResponse | null>(null);
 
-  constructor(private http: HttpClient) {}
+  /** Usuario con sesión, o null si no ha iniciado sesión. */
+  usuarioActual = signal<AuthResponse | null>(null);
+  esEmpleado = computed(() => this.usuarioActual()?.rol === 'EMPLEADO');
+  esCliente = computed(() => this.usuarioActual()?.rol === 'CLIENTE');
+
+  /** Consulta de /me compartida, para no repetirla en cada navegación. */
+  private sesion$: Observable<AuthResponse | null> | null = null;
 
   obtenerCsrf(): Observable<CsrfTokenResponse> {
-    return this.http.get<CsrfTokenResponse>(`${this.apiUrl}/csrf`, {
-      withCredentials: true
-    });
+    return this.http.get<CsrfTokenResponse>(`${this.apiUrl}/csrf`, { withCredentials: true });
   }
 
+  /** Inicia sesión. Pide un token CSRF antes, porque el login es un POST. */
   login(datos: LoginRequest): Observable<AuthResponse> {
     return this.obtenerCsrf().pipe(
       switchMap(csrf =>
@@ -53,14 +62,14 @@ export class AuthService {
           headers: { [csrf.headerName]: csrf.token }
         })
       ),
-      tap(usuario => this.usuarioActual.set(usuario))
+      tap(usuario => this.guardarSesion(usuario))
     );
   }
 
-  signup(datos: RegistroClienteRequest): Observable<any> {
+  signup(datos: RegistroClienteRequest): Observable<{ id: number }> {
     return this.obtenerCsrf().pipe(
       switchMap(csrf =>
-        this.http.post(`${this.apiUrl}/signup`, datos, {
+        this.http.post<{ id: number }>(`${this.apiUrl}/signup`, datos, {
           withCredentials: true,
           headers: { [csrf.headerName]: csrf.token }
         })
@@ -68,16 +77,22 @@ export class AuthService {
     );
   }
 
-  cargarSesionActual(): Observable<AuthResponse | null> {
-    return this.http.get<AuthResponse>(`${this.apiUrl}/me`, {
-      withCredentials: true
-    }).pipe(
-      tap(usuario => this.usuarioActual.set(usuario)),
-      catchError(() => {
-        this.usuarioActual.set(null);
-        return of(null);
-      })
-    );
+  /**
+   * Devuelve el usuario con sesión. La primera vez pregunta a /me;
+   * después responde desde memoria. Lo usan los guards de las rutas.
+   */
+  asegurarSesion(): Observable<AuthResponse | null> {
+    if (!this.sesion$) {
+      this.sesion$ = this.http.get<AuthResponse>(`${this.apiUrl}/me`, { withCredentials: true }).pipe(
+        tap(usuario => this.usuarioActual.set(usuario)),
+        catchError(() => {
+          this.usuarioActual.set(null);
+          return of(null);
+        }),
+        shareReplay(1)
+      );
+    }
+    return this.sesion$;
   }
 
   logout(): Observable<void> {
@@ -88,7 +103,27 @@ export class AuthService {
           headers: { [csrf.headerName]: csrf.token }
         })
       ),
-      tap(() => this.usuarioActual.set(null))
+      // Aunque el backend falle, en el navegador la sesión se da por cerrada.
+      catchError(() => of(undefined)),
+      map(() => this.limpiarSesion())
     );
+  }
+
+  /** Olvida la sesión local (logout o respuesta 401 del backend). */
+  limpiarSesion(): void {
+    this.usuarioActual.set(null);
+    this.sesion$ = of(null);
+  }
+
+  /** Pantalla de inicio de cada rol. */
+  rutaInicio(rol: Rol | undefined = this.usuarioActual()?.rol): string {
+    if (rol === 'EMPLEADO') return '/productos';
+    if (rol === 'CLIENTE') return '/catalogo';
+    return '/login';
+  }
+
+  private guardarSesion(usuario: AuthResponse): void {
+    this.usuarioActual.set(usuario);
+    this.sesion$ = of(usuario);
   }
 }

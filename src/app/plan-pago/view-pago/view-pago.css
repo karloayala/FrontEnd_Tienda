@@ -1,0 +1,20 @@
+.linea { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; }
+.mini { width: 44px; height: 44px; border-radius: 12px; }
+.separado { margin-top: 20px; }
+.ayuda { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.simulacion { transition: opacity .15s; }
+.simulacion.actualizando { opacity: .5; }
+.simulacion div { display: flex; justify-content: space-between; padding: 7px 0; font-size: 14px; border-bottom: 1px dashed var(--line); }
+.simulacion div:last-child { border-bottom: 0; }
+.simulacion .hoy { font-weight: 600; }
+.fila { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; }
+.total { display: flex; justify-content: space-between; font-weight: 700; font-size: 20px; padding: 10px 0 14px; margin-top: 8px; border-top: 1px dashed var(--line); }
+.cancelar { margin-top: 6px; }
+.exito { max-width: 760px; }
+.pedido-generado { color: var(--sky-dark); font-weight: 600; margin: 0 0 12px; }
+.exito h2 { font-size: 16px; }
+.recibo { margin: 12px 0 20px; }
+.recibo div, .cuota { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.recibo dd { margin: 0; font-weight: 600; }
+.cuotas { padding: 0; margin: 0; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }

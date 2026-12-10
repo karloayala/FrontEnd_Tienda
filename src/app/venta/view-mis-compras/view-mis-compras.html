@@ -1,0 +1,77 @@
+<div class="page">
+  <header class="page-bar"><h1>Mis compras</h1></header>
+
+  <app-aviso [aviso]="aviso()" />
+
+  @if (cargando()) {
+    <p class="empty">Cargando tus compras…</p>
+  } @else {
+    <div class="lista">
+      @for (compra of compras(); track compra.venta.id) {
+        <article class="card compra">
+          <div class="cabecera">
+            <div>
+              <h2>Venta #{{ compra.venta.id }} <app-estado-badge [estado]="compra.venta.estado" /></h2>
+              <p class="muted">{{ compra.venta.fecha | date: 'd MMM y' }} · {{ productos(compra.venta) }} · {{ compra.venta.total | soles }}</p>
+            </div>
+            @if (compra.plan; as plan) {
+              <div class="resto">
+                @if (compra.venta.estado === 'EN_PAGO') {
+                  <span class="muted">Te falta pagar</span>
+                  <strong class="num">{{ falta(plan) | soles }}</strong>
+                } @else if (compra.venta.estado === 'PAGADA') {
+                  <span class="muted">{{ plan.cantCuotas === 1 ? 'Pagada al contado' : 'Pagada en ' + plan.cantCuotas + ' cuotas' }}</span>
+                }
+              </div>
+            }
+          </div>
+
+          @if (compra.plan; as plan) {
+            @if (plan.cantCuotas > 1) {
+              <div class="progreso" role="progressbar" [attr.aria-valuenow]="pagadas(plan)" aria-valuemin="0" [attr.aria-valuemax]="plan.cantCuotas"
+                   [attr.aria-label]="pagadas(plan) + ' de ' + plan.cantCuotas + ' cuotas pagadas'">
+                <span [style.width.%]="(pagadas(plan) / plan.cantCuotas) * 100"></span>
+              </div>
+
+              @if (compra.venta.estado === 'EN_PAGO' && siguiente(plan)) {
+                <div class="metodo">
+                  <label [for]="'metodo-' + compra.venta.id">Pagar con</label>
+                  <select class="input" [id]="'metodo-' + compra.venta.id" [value]="metodo(compra.venta.id)"
+                          (change)="elegirMetodo(compra.venta.id, $any($event.target).value)">
+                    @for (m of metodos; track m.valor) { <option [value]="m.valor">{{ m.texto }}</option> }
+                  </select>
+                </div>
+              }
+
+              <div class="cuotas">
+                @for (cuota of plan.cuotas; track cuota.id) {
+                  <div class="cuota" >
+                    <span class="muted">Cuota {{ cuota.numeroCuota }} · {{ cuota.fechaVencimiento | date: 'd MMM' }}</span>
+                    <strong class="num">{{ cuota.monto | soles }}</strong>
+                    <app-estado-badge [estado]="cuota.estado" />
+                    @if (cuota.estado === 'PENDIENTE' && compra.venta.estado === 'EN_PAGO') {
+                      @if (cuota.id === siguiente(plan)?.id) {
+                        <button type="button" class="btn btn-primary btn-sm" (click)="pagar(compra, cuota)" [disabled]="pagandoCuotaId() !== null">
+                          @if (pagandoCuotaId() === cuota.id) { <span class="spinner"></span> Pagando… } @else { Pagar cuota }
+                        </button>
+                      } @else {
+                        <span class="espera">Primero la cuota {{ siguiente(plan)?.numeroCuota }}</span>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            }
+          } @else {
+            <p class="muted">No se pudo cargar el plan de pago de esta venta.</p>
+          }
+        </article>
+      } @empty {
+        <div class="card empty">
+          <p>Aún no tienes compras. Cuando pagues un pedido, aparecerá aquí con sus cuotas.</p>
+          <a class="btn btn-primary" routerLink="/catalogo">Ver catálogo</a>
+        </div>
+      }
+    </div>
+  }
+</div>

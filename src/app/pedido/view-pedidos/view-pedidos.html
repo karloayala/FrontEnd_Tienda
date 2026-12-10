@@ -1,169 +1,62 @@
-<div class="pedidos-container">
-
-  <!-- ENCABEZADO -->
-  <div class="page-header">
+<div class="page">
+  <header class="page-bar">
     <div>
-      <h1>Gestión de pedidos</h1>
-      <p>Administra y consulta los pedidos de tus clientes.</p>
+      <h1>Pedidos</h1>
     </div>
+    <span class="spacer"></span>
+    <button type="button" class="btn" (click)="cargar()"><app-icon name="refresh" /> Actualizar</button>
+  </header>
 
-    <button class="btn-primary" (click)="abrirModalCrear()">
-      + Crear pedido
-    </button>
+  <app-aviso [aviso]="aviso()" />
+
+  <div class="filtros">
+    <div class="pills" role="group" aria-label="Filtrar por estado">
+      <button type="button" class="pill" [attr.aria-pressed]="filtroEstado() === null && !documento()" (click)="filtrarPorEstado(null)">Todos</button>
+      @for (e of estados; track e) {
+        <button type="button" class="pill" [attr.aria-pressed]="filtroEstado() === e" (click)="filtrarPorEstado(e)">{{ e.charAt(0) + e.slice(1).toLowerCase() }}</button>
+      }
+    </div>
+    <form class="search" (submit)="$event.preventDefault(); buscarPorDocumento()">
+      <app-icon name="search" />
+      <input type="search" placeholder="Documento del cliente" aria-label="Buscar por documento del cliente" inputmode="numeric"
+             [value]="documento()" (input)="documento.set($any($event.target).value)" />
+      @if (documento()) { <button type="button" class="btn btn-ghost btn-sm" (click)="limpiar()">Limpiar</button> }
+    </form>
   </div>
 
-  <!-- RESUMEN -->
-  <div class="resumen-grid">
-
-    <div class="resumen-card">
-      <span>Total de pedidos</span>
-      <strong>{{ pedidos.length }}</strong>
-    </div>
-
-    <div class="resumen-card">
-      <span>Pendientes</span>
-      <strong>{{ totalPendientes }}</strong>
-    </div>
-
-    <div class="resumen-card">
-      <span>Pagados</span>
-      <strong>{{ totalPagados }}</strong>
-    </div>
-
-  </div>
-
-  <!-- MENSAJES -->
-  <div class="mensaje-exito" *ngIf="mensajeExito">
-    {{ mensajeExito }}
-  </div>
-
-  <div class="mensaje-error" *ngIf="mensajeError">
-    {{ mensajeError }}
-  </div>
-
-  <!-- BÚSQUEDA -->
-  <div class="filtros-container">
-
-    <div class="campo-busqueda">
-      <label>Buscar por</label>
-
-      <select [(ngModel)]="tipoBusqueda">
-        <option value="todos">Todos los pedidos</option>
-        <option value="id">ID del pedido</option>
-        <option value="documento">Documento del cliente</option>
-        <option value="estado">Estado</option>
-        <option value="cliente">ID del cliente</option>
-      </select>
-    </div>
-
-    <div class="campo-busqueda campo-valor">
-      <label>Valor de búsqueda</label>
-
-      <input
-        type="text"
-        [(ngModel)]="valorBusqueda"
-        placeholder="Ingresa un valor..."
-        (keyup.enter)="buscarPedidos()"
-        [disabled]="tipoBusqueda === 'todos'"
-      />
-    </div>
-
-    <button class="btn-primary" (click)="buscarPedidos()" [disabled]="cargando">
-      Buscar
-    </button>
-
-    <button class="btn-secondary" (click)="limpiarBusqueda()">
-      Limpiar
-    </button>
-
-  </div>
-
-  <!-- TABLA DE PEDIDOS -->
-  <div class="tabla-container">
-
-    <div class="tabla-header">
-      <h2>Listado de pedidos</h2>
-      <span>{{ pedidos.length }} registros</span>
-    </div>
-
-    <div *ngIf="cargando" class="estado-carga">
-      Cargando pedidos...
-    </div>
-
-    <table *ngIf="!cargando && pedidos.length > 0">
-
+  <div class="table-wrap">
+    <table class="table">
       <thead>
-        <tr>
-          <th>ID</th>
-          <th>Fecha</th>
-          <th>Cliente</th>
-          <th>Documento</th>
-          <th>Total</th>
-          <th>Estado</th>
-          <th>Acciones</th>
-        </tr>
+        <tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th class="right">Total</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr>
       </thead>
-
       <tbody>
-        <tr *ngFor="let pedido of pedidos">
-
-          <td>#{{ pedido.id }}</td>
-
-          <td>{{ formatearFecha(pedido.fecha) }}</td>
-
-          <td>{{ pedido.clienteNombre }}</td>
-
-          <td>{{ pedido.clienteDocumento }}</td>
-
-          <td class="total">
-            {{ pedido.total | currency:'PEN':'symbol':'1.2-2' }}
-          </td>
-
-          <td>
-            <span
-              class="estado-badge"
-              [ngClass]="obtenerClaseEstado(pedido.estado)"
-            >
-              {{ pedido.estado }}
-            </span>
-          </td>
-
-          <td>
-            <button
-              class="btn-detalle"
-              (click)="verDetalle(pedido.id)"
-            >
-              Ver detalle
-            </button>
-          </td>
-
-        </tr>
+        @if (cargando()) { <tr><td colspan="6" class="empty">Cargando pedidos…</td></tr> }
+        @else {
+          @for (p of pedidos(); track p.id) {
+            <tr>
+              <td class="cell-main">#{{ p.id }}@if (p.ventaId) { <span class="cell-sub">Venta #{{ p.ventaId }}</span> }</td>
+              <td>{{ p.clienteNombre }}<span class="cell-sub">{{ p.clienteDocumento }}</span></td>
+              <td>{{ p.fecha | date: 'd MMM y, HH:mm' }}</td>
+              <td class="right num">{{ p.total | soles }}</td>
+              <td><app-estado-badge [estado]="p.estado" /></td>
+              <td class="actions">
+                <button type="button" class="btn btn-sm" (click)="seleccionado.set(p)"><app-icon name="eye" [size]="16" /> Ver</button>
+                @if (p.estado === 'PENDIENTE') {
+                  <button type="button" class="btn btn-sm btn-danger" (click)="cancelar(p)" [disabled]="cancelandoId() !== null">
+                    {{ cancelandoId() === p.id ? 'Cancelando…' : 'Cancelar' }}
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="empty">No hay pedidos con ese filtro.</td></tr>
+          }
+        }
       </tbody>
-
     </table>
-
-    <div
-      *ngIf="!cargando && pedidos.length === 0"
-      class="sin-resultados"
-    >
-      No se encontraron pedidos.
-    </div>
-
   </div>
-
 </div>
 
-<!-- MODAL DETALLE -->
-<app-view-pedido-detalle
-  *ngIf="mostrarModalDetalle"
-  [pedido]="pedidoSeleccionado"
-  (cerrar)="cerrarModalDetalle()"
-></app-view-pedido-detalle>
-
-<!-- MODAL CREAR -->
-<app-view-pedido-nuevo
-  *ngIf="mostrarModalCrear"
-  [cargando]="creando"
-  (cerrar)="cerrarModalCrear()"
-  (crear)="crearPedido($event)"
-></app-view-pedido-nuevo>
+@if (seleccionado(); as pedido) {
+  <app-view-pedido-detalle [pedido]="pedido" (cerrar)="seleccionado.set(null)" />
+}

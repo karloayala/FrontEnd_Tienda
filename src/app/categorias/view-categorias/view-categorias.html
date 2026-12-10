@@ -1,0 +1,60 @@
+<div class="page">
+  <header class="page-bar">
+    <div>
+      <h1>Categorías</h1>
+    </div>
+    <span class="spacer"></span>
+    <button type="button" class="btn btn-dark" (click)="nueva(); editor.showModal()"><app-icon name="plus" /> Nueva categoría</button>
+  </header>
+
+  @if (!editor.open) { <app-aviso [aviso]="aviso()" /> }
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Nombre</th><th>Descripción</th><th class="right">Productos</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+      <tbody>
+        @if (cargando()) { <tr><td colspan="4" class="empty">Cargando categorías…</td></tr> }
+        @for (c of categorias(); track c.id) {
+          <tr [class.selected]="editandoId() === c.id">
+            <td class="cell-main">{{ c.nombre }}</td>
+            <td class="muted">{{ c.descripcion || '—' }}</td>
+            <td class="right num">{{ cantidad(c.id) }}</td>
+            <td class="actions">
+              <button type="button" class="btn btn-icon" (click)="editar(c); editor.showModal()" [attr.aria-label]="'Editar ' + c.nombre"><app-icon name="edit" /></button>
+              <button type="button" class="btn btn-icon btn-danger" (click)="eliminar(c)" [disabled]="eliminandoId() === c.id"
+                      [attr.aria-label]="'Eliminar ' + c.nombre"
+                      [title]="cantidad(c.id) > 0 ? 'Tiene productos: el sistema no permitirá eliminarla' : ''"><app-icon name="trash" /></button>
+            </td>
+          </tr>
+        } @empty {
+          @if (!cargando()) { <tr><td colspan="4" class="empty">Crea la primera categoría con el formulario.</td></tr> }
+        }
+      </tbody>
+    </table>
+  </div>
+
+
+  <dialog #editor class="editor-admin" aria-labelledby="titulo-editor" (cancel)="guardando() && $event.preventDefault()">
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <h2 id="titulo-editor">{{ editandoId() === null ? 'Nueva categoría' : 'Editar categoría' }}</h2>
+      <app-aviso [aviso]="aviso()" />
+      <p class="card-sub">El nombre no se puede repetir.</p>
+      <div class="field">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" formControlName="nombre" maxlength="60" />
+        @if (invalido('nombre')) { <p class="error">De 3 a 60 caracteres.</p> }
+      </div>
+      <div class="field">
+        <label for="descripcion">Descripción (opcional)</label>
+        <textarea id="descripcion" formControlName="descripcion" rows="3" maxlength="255"></textarea>
+        @if (invalido('descripcion')) { <p class="error">Máximo 255 caracteres.</p> }
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+          @if (guardando()) { <span class="spinner"></span> Guardando… } @else { {{ editandoId() === null ? 'Crear categoría' : 'Guardar cambios' }} }
+        </button>
+      </div>
+      <button type="button" class="btn" [disabled]="guardando()" (click)="editor.close()">Cerrar</button>
+    </form>
+  </dialog>
+</div>

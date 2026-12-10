@@ -1,53 +1,46 @@
-import { Service } from '@angular/core';
-
-import { inject, Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-
 import { environment } from '../../../environments/environment';
-import { PedidoResponse } from '../models/pedido-response';
+import { EstadoPedido, PedidoResponse } from '../models/pedido-response';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class PedidoService {
-
   private http = inject(HttpClient);
+  private url = `${environment.apiUrl}/pedidos`;
 
-  private urlPedidos = `${environment.apiUrl}/pedidos`;
-
-  consultarTodos(): Observable<PedidoResponse[]> {
-    return this.http.get<PedidoResponse[]>(this.urlPedidos);
+  /** Cliente: convierte su carrito en pedido y reserva el stock. */
+  generarDesdeMiCarrito(): Observable<PedidoResponse> {
+    return this.http.post<PedidoResponse>(`${this.url}/mi-carrito`, null);
   }
 
-  consultarPorId(id: number): Observable<PedidoResponse> {
-    return this.http.get<PedidoResponse>(
-      `${this.urlPedidos}/${id}`
-    );
+  /** Cliente: sus propios pedidos. */
+  mios(): Observable<PedidoResponse[]> {
+    return this.http.get<PedidoResponse[]>(`${this.url}/mios`);
   }
 
-  consultarPorDocumento(documento: string): Observable<PedidoResponse[]> {
-    return this.http.get<PedidoResponse[]>(
-      `${this.urlPedidos}/documento/${encodeURIComponent(documento)}`
-    );
+  /** Un pedido (el cliente solo puede ver los suyos). */
+  porId(id: number): Observable<PedidoResponse> {
+    return this.http.get<PedidoResponse>(`${this.url}/${id}`);
   }
 
-  consultarPorEstado(estado: string): Observable<PedidoResponse[]> {
-    return this.http.get<PedidoResponse[]>(
-      `${this.urlPedidos}/estado/${estado}`
-    );
+  /** Cliente o empleado: cancela un pedido PENDIENTE y devuelve el stock. */
+  cancelar(id: number): Observable<PedidoResponse> {
+    return this.http.put<PedidoResponse>(`${this.url}/${id}/cancelar`, null);
   }
 
-  consultarPorCliente(clienteId: number): Observable<PedidoResponse[]> {
-    return this.http.get<PedidoResponse[]>(
-      `${this.urlPedidos}/cliente/${clienteId}`
-    );
+  /** Empleado: todos los pedidos. */
+  todos(): Observable<PedidoResponse[]> {
+    return this.http.get<PedidoResponse[]>(this.url);
   }
 
-  crearPedido(carritoId: number): Observable<PedidoResponse> {
-    return this.http.post<PedidoResponse>(
-      `${this.urlPedidos}/crear-pedido/${carritoId}`,
-      null
-    );
+  /** Empleado: pedidos por estado. */
+  porEstado(estado: EstadoPedido): Observable<PedidoResponse[]> {
+    return this.http.get<PedidoResponse[]>(`${this.url}/estado/${estado}`);
+  }
+
+  /** Empleado: pedidos de un cliente por su documento. */
+  porDocumento(documento: string): Observable<PedidoResponse[]> {
+    return this.http.get<PedidoResponse[]>(`${this.url}/documento/${encodeURIComponent(documento)}`);
   }
 }

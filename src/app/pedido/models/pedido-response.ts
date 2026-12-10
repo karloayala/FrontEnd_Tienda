@@ -1,9 +1,7 @@
+/** PENDIENTE → COMPLETADO (compra finalizada) o CANCELADO. */
+export type EstadoPedido = 'PENDIENTE' | 'COMPLETADO' | 'CANCELADO';
 
-export type EstadoPedido =
-  | 'PENDIENTE'
-  | 'PAGADO'
-  | 'ENVIADO'
-  | 'CANCELADO';
+export const ESTADOS_PEDIDO: EstadoPedido[] = ['PENDIENTE', 'COMPLETADO', 'CANCELADO'];
 
 export interface DetallePedidoResponse {
   id: number;

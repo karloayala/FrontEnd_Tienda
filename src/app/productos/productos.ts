@@ -1,211 +1,152 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, ElementRef, viewChild } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { ProductoRequest, ProductoResponse, ProductoService } from './producto.service';
+import { CategoriaResponse } from '../categorias/models/categoria';
+import { CategoriaService } from '../categorias/services/categoria-service';
+import { Aviso, avisoDeError } from '../services/api-error';
+import { AvisoBox } from '../shared/aviso/aviso';
+import { Icon } from '../shared/icon/icon';
+import { ProductPhoto } from '../shared/product-photo/product-photo';
+import { SolesPipe } from '../shared/soles.pipe';
 
-interface ProductoPreview extends ProductoRequest {
-  valorTotalLote: number;
-  estadoStock: 'Stock Crítico' | 'Stock Moderado' | 'Stock Óptimo';
-}
-
+/** CRUD de productos (EMPLEADO): tabla a la izquierda, formulario a la derecha. */
 @Component({
   selector: 'app-productos',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AvisoBox, Icon, ProductPhoto, SolesPipe],
   templateUrl: './productos.html',
   styleUrl: './productos.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Productos implements OnInit {
-  productoForm: FormGroup;
+  private fb = inject(FormBuilder);
+  private productoService = inject(ProductoService);
+  private categoriaService = inject(CategoriaService);
 
   productos = signal<ProductoResponse[]>([]);
-  cargando = signal(false);
+  categorias = signal<CategoriaResponse[]>([]);
+  cargando = signal(true);
+  private editor = viewChild<ElementRef<HTMLDialogElement>>('editor');
   guardando = signal(false);
   eliminandoId = signal<number | null>(null);
-  mensajeExito = signal('');
-  mensajeError = signal('');
-  modalProductoAbierto = signal(false);
-  productoParaConfirmar = signal<ProductoPreview | null>(null);
-  productoEditandoId = signal<number | null>(null);
+  aviso = signal<Aviso | null>(null);
 
-  constructor(
-    private fb: FormBuilder,
-    private productoService: ProductoService,
-  ) {
-    this.productoForm = this.fb.group({
-      nombre: ['', [Validators.required, Validators.minLength(3)]],
-      marca: ['', [Validators.required, Validators.minLength(2)]],
-      precio: [
-        null as number | null,
-        [Validators.required, Validators.min(0.1), Validators.max(50000)],
-      ],
-      stock: [
-        null as number | null,
-        [
-          Validators.required,
-          Validators.min(1),
-          Validators.max(1000),
-          Validators.pattern('^[0-9]+$'),
-        ],
-      ],
-      categoriaId: [null as number | null, [Validators.min(1), Validators.pattern('^[0-9]+$')]],
-    });
-  }
+  /** null = creando un producto nuevo. */
+  editandoId = signal<number | null>(null);
+  filtroCategoria = signal<number | null>(null);
+  busqueda = signal('');
+
+  form = this.fb.group({
+    nombre: ['', [Validators.required, Validators.minLength(3)]],
+    marca: ['', [Validators.required, Validators.minLength(2)]],
+    categoriaId: [null as number | null],
+    precio: [null as number | null, [Validators.required, Validators.min(0.01), Validators.max(100000)]],
+    stock: [null as number | null, [Validators.required, Validators.min(0), Validators.max(100000), Validators.pattern('^[0-9]+$')]]
+  });
+
+  productosVisibles = computed(() => {
+    const texto = this.busqueda().trim().toLowerCase();
+    const categoria = this.filtroCategoria();
+    return this.productos().filter(p =>
+      (categoria === null || p.categoriaId === categoria) &&
+      (!texto || `${p.nombre} ${p.marca}`.toLowerCase().includes(texto))
+    );
+  });
+
 
   ngOnInit(): void {
-    this.cargarProductos();
+    this.cargar();
   }
 
-  cargarProductos(): void {
-    this.cargando.set(true);
-    this.mensajeError.set('');
-    this.productoService.listar().subscribe({
-      next: (productos) => {
-        this.productos.set(productos);
+  cargar(): void {
+    forkJoin({ productos: this.productoService.listar(), categorias: this.categoriaService.listar() }).subscribe({
+      next: ({ productos, categorias }) => {
+        this.productos.set([...productos].sort((a, b) => a.id - b.id));
+        this.categorias.set(categorias);
         this.cargando.set(false);
       },
-      error: (error: HttpErrorResponse) => {
+      error: err => {
         this.cargando.set(false);
-        this.mensajeError.set(this.mensajeApi(error, 'No se pudieron cargar los productos.'));
-      },
+        this.aviso.set(avisoDeError(err, 'No se pudieron cargar los productos.'));
+      }
     });
   }
 
-  abrirModalProducto(): void {
-    if (this.productoForm.invalid) {
-      this.productoForm.markAllAsTouched();
-      return;
-    }
+  nombreCategoria(id: number | null): string {
+    return this.categorias().find(c => c.id === id)?.nombre ?? 'Sin categoría';
+  }
 
-    const form = this.productoForm.getRawValue();
-    const precio = Number(form.precio);
-    const stock = Number(form.stock);
-    const estadoStock =
-      stock <= 5 ? 'Stock Crítico' : stock <= 15 ? 'Stock Moderado' : 'Stock Óptimo';
+  nuevo(): void {
+    this.editandoId.set(null);
+    this.form.reset({ nombre: '', marca: '', categoriaId: null, precio: null, stock: null });
+    this.aviso.set(null);
+  }
 
-    this.productoParaConfirmar.set({
-      nombre: String(form.nombre).trim(),
-      marca: String(form.marca).trim(),
-      precio,
-      stock,
-      categoriaId: form.categoriaId ? Number(form.categoriaId) : null,
-      valorTotalLote: precio * stock,
-      estadoStock,
+  editar(producto: ProductoResponse): void {
+    this.editandoId.set(producto.id);
+    this.aviso.set(null);
+    this.form.setValue({
+      nombre: producto.nombre,
+      marca: producto.marca,
+      categoriaId: producto.categoriaId,
+      precio: producto.precio,
+      stock: producto.stock
     });
-    this.modalProductoAbierto.set(true);
   }
 
-  cerrarModalProducto(): void {
-    this.modalProductoAbierto.set(false);
-  }
-
-  confirmarRegistroProducto(): void {
-    const producto = this.productoParaConfirmar();
-    if (!producto || this.guardando()) {
+  guardar(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
-
+    const valor = this.form.getRawValue();
     const request: ProductoRequest = {
-      nombre: producto.nombre,
-      marca: producto.marca,
-      precio: producto.precio,
-      stock: producto.stock,
-      categoriaId: producto.categoriaId,
+      nombre: valor.nombre!.trim(),
+      marca: valor.marca!.trim(),
+      precio: Number(valor.precio),
+      stock: Number(valor.stock),
+      categoriaId: valor.categoriaId ? Number(valor.categoriaId) : null
     };
-    const id = this.productoEditandoId();
-
+    const id = this.editandoId();
     this.guardando.set(true);
-    this.mensajeExito.set('');
-    this.mensajeError.set('');
+    this.aviso.set(null);
 
-    const operacion =
-      id === null
-        ? this.productoService.crear(request)
-        : this.productoService.actualizar(id, request);
-
+    const operacion = id === null ? this.productoService.crear(request) : this.productoService.actualizar(id, request);
     operacion.subscribe({
-      next: (guardado) => {
+      next: guardado => {
         this.guardando.set(false);
-        this.modalProductoAbierto.set(false);
-        this.productoParaConfirmar.set(null);
-        this.productoEditandoId.set(null);
-        this.resetFormulario();
-        this.mensajeExito.set(
-          id === null
-            ? `Producto "${guardado.nombre}" registrado correctamente.`
-            : `Producto "${guardado.nombre}" actualizado correctamente.`,
-        );
-        this.cargarProductos();
+        this.editor()?.nativeElement.close();
+        this.nuevo(); // limpia el formulario (y el aviso anterior)
+        this.aviso.set({ tipo: 'ok', titulo: id === null ? `Producto "${guardado.nombre}" registrado` : `Producto "${guardado.nombre}" actualizado` });
+        this.cargar();
       },
-      error: (error: HttpErrorResponse) => {
+      error: err => {
         this.guardando.set(false);
-        this.mensajeError.set(this.mensajeApi(error, 'No se pudo guardar el producto.'));
-      },
+        this.aviso.set(avisoDeError(err, 'No se pudo guardar el producto.'));
+      }
     });
   }
 
-  seleccionarParaEditar(producto: ProductoResponse): void {
-    this.productoEditandoId.set(producto.id);
-    this.mensajeError.set('');
-    this.mensajeExito.set('');
-    this.productoForm.patchValue({
-      nombre: producto.nombre,
-      marca: producto.marca,
-      precio: producto.precio,
-      stock: producto.stock,
-      categoriaId: producto.categoriaId,
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  cancelarEdicion(): void {
-    this.productoEditandoId.set(null);
-    this.resetFormulario();
-    this.mensajeError.set('');
-  }
-
-  eliminarProducto(producto: ProductoResponse): void {
-    if (!confirm(`¿Seguro que deseas eliminar "${producto.nombre}"?`)) {
-      return;
-    }
-
+  eliminar(producto: ProductoResponse): void {
+    if (!confirm(`¿Eliminar "${producto.nombre}"? Esta acción no se puede deshacer.`)) return;
     this.eliminandoId.set(producto.id);
-    this.mensajeExito.set('');
-    this.mensajeError.set('');
+    this.aviso.set(null);
     this.productoService.eliminar(producto.id).subscribe({
       next: () => {
         this.eliminandoId.set(null);
-        this.mensajeExito.set(`Producto "${producto.nombre}" eliminado correctamente.`);
-        this.cargarProductos();
+        if (this.editandoId() === producto.id) this.nuevo();
+        this.aviso.set({ tipo: 'ok', titulo: `Producto "${producto.nombre}" eliminado` });
+        this.cargar();
       },
-      error: (error: HttpErrorResponse) => {
+      error: err => {
         this.eliminandoId.set(null);
-        this.mensajeError.set(this.mensajeApi(error, 'No se pudo eliminar el producto.'));
-      },
+        this.aviso.set(avisoDeError(err, 'No se pudo eliminar el producto.'));
+      }
     });
   }
 
-  private resetFormulario(): void {
-    this.productoForm.reset({
-      nombre: '',
-      marca: '',
-      precio: null,
-      stock: null,
-      categoriaId: null,
-    });
-  }
-
-  private mensajeApi(error: HttpErrorResponse, mensajePredeterminado: string): string {
-    const detalle = error.error?.error ?? error.error?.mensaje;
-    if (typeof detalle === 'string') {
-      return detalle;
-    }
-    if (error.status === 401) {
-      return 'Tu sesión expiró o no has iniciado sesión. Inicia sesión y vuelve a intentarlo.';
-    }
-    if (error.status === 403) {
-      return 'No tienes permisos para esta operación. Para crear, editar o eliminar productos necesitas una cuenta de empleado.';
-    }
-    return mensajePredeterminado;
+  invalido(campo: string): boolean {
+    const control = this.form.get(campo);
+    return !!control && control.invalid && control.touched;
   }
 }

@@ -1,220 +1,103 @@
-import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { Observable } from 'rxjs';
 import { PedidoService } from '../services/pedido-service';
-import { PedidoResponse } from '../models/pedido-response';
-
+import { ESTADOS_PEDIDO, EstadoPedido, PedidoResponse } from '../models/pedido-response';
 import { ViewPedidoDetalle } from '../view-pedido-detalle/view-pedido-detalle';
-import { ViewPedidoNuevo } from '../view-pedido-nuevo/view-pedido-nuevo';
+import { Aviso, avisoDeError, esError } from '../../services/api-error';
+import { AvisoBox } from '../../shared/aviso/aviso';
+import { EstadoBadge } from '../../shared/estado-badge/estado-badge';
+import { Icon } from '../../shared/icon/icon';
+import { SolesPipe } from '../../shared/soles.pipe';
 
-type TipoBusqueda = 'todos' | 'id' | 'documento' | 'estado' | 'cliente';
-
+/**
+ * Todos los pedidos (EMPLEADO). Puede filtrarlos por estado o documento
+ * y cancelar los pendientes (por ejemplo, uno abandonado que tiene stock reservado).
+ * El empleado ya no confirma pedidos: el cliente finaliza la compra solo.
+ */
 @Component({
-  imports: [CommonModule, FormsModule, ViewPedidoDetalle, ViewPedidoNuevo],
   selector: 'app-view-pedidos',
-  styleUrl: './view-pedidos.css',
+  imports: [DatePipe, ViewPedidoDetalle, AvisoBox, EstadoBadge, Icon, SolesPipe],
   templateUrl: './view-pedidos.html',
+  styleUrl: './view-pedidos.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-
 export class ViewPedidos implements OnInit {
-
   private pedidoService = inject(PedidoService);
-  private cdr = inject(ChangeDetectorRef);
 
-  pedidos: PedidoResponse[] = [];
+  readonly estados = ESTADOS_PEDIDO;
 
-  pedidoSeleccionado: PedidoResponse | null = null;
-
-  tipoBusqueda: TipoBusqueda = 'todos';
-  valorBusqueda = '';
-
-  mostrarModalDetalle = false;
-  mostrarModalCrear = false;
-
-  cargando = false;
-  creando = false;
-
-  mensajeError = '';
-  mensajeExito = '';
+  /** Lo que muestra la tabla según el filtro. */
+  pedidos = signal<PedidoResponse[]>([]);
+  filtroEstado = signal<EstadoPedido | null>(null);
+  documento = signal('');
+  cargando = signal(true);
+  aviso = signal<Aviso | null>(null);
+  seleccionado = signal<PedidoResponse | null>(null);
+  cancelandoId = signal<number | null>(null);
 
   ngOnInit(): void {
-    this.consultarPedidos();
-  }
-  
-  get totalPendientes(): number {
-  return this.pedidos.filter(p => p.estado === 'PENDIENTE').length;
+    this.cargar();
   }
 
-  get totalPagados(): number {
-    return this.pedidos.filter(p => p.estado === 'PAGADO').length;
+  /** Recarga la tabla con el filtro actual. */
+  cargar(): void {
+    this.aplicarFiltro();
   }
-  // Consultar todos los pedidos
-  consultarPedidos(): void {
-    this.cargando = true;
-    this.mensajeError = '';
 
-    this.pedidoService.consultarTodos().subscribe({
-      next: (data) => {
-        this.pedidos = data;
-        this.cargando = false;
-        this.cdr.markForCheck();
+  filtrarPorEstado(estado: EstadoPedido | null): void {
+    this.filtroEstado.set(estado);
+    this.documento.set('');
+    this.aplicarFiltro();
+  }
+
+  buscarPorDocumento(): void {
+    this.filtroEstado.set(null);
+    this.aplicarFiltro();
+  }
+
+  limpiar(): void {
+    this.documento.set('');
+    this.filtrarPorEstado(null);
+  }
+
+  private aplicarFiltro(): void {
+    const documento = this.documento().trim();
+    const estado = this.filtroEstado();
+    let consulta: Observable<PedidoResponse[]>;
+    if (documento) consulta = this.pedidoService.porDocumento(documento);
+    else if (estado) consulta = this.pedidoService.porEstado(estado);
+    else consulta = this.pedidoService.todos();
+
+    this.cargando.set(true);
+    consulta.subscribe({
+      next: pedidos => {
+        this.pedidos.set([...pedidos].sort((a, b) => b.id - a.id));
+        this.cargando.set(false);
       },
-      error: (err) => {
-        this.pedidos = [];
-        this.cargando = false;
-        this.mensajeError =
-          err.error?.message || 'No se pudieron cargar los pedidos.';
-        this.cdr.markForCheck();
+      error: err => {
+        this.pedidos.set([]);
+        this.cargando.set(false);
+        this.aviso.set(avisoDeError(err, 'No se pudieron cargar los pedidos.'));
       }
     });
   }
 
-  // Buscar utilizando los endpoints disponibles
-  buscarPedidos(): void {
-    const valor = this.valorBusqueda.trim();
-
-    if (this.tipoBusqueda === 'todos') {
-      this.consultarPedidos();
-      return;
-    }
-
-    if (!valor) {
-      this.mensajeError = 'Ingresa un valor para realizar la búsqueda.';
-      return;
-    }
-
-    this.cargando = true;
-    this.mensajeError = '';
-
-    let peticion: Observable<PedidoResponse | PedidoResponse[]>;
-
-    switch (this.tipoBusqueda) {
-      case 'id':
-        if (!/^\d+$/.test(valor)) {
-          this.mensajeError = 'El ID debe ser un número válido.';
-          this.cargando = false;
-          return;
-        }
-
-        peticion = this.pedidoService.consultarPorId(Number(valor));
-        break;
-
-      case 'documento':
-        peticion = this.pedidoService.consultarPorDocumento(valor);
-        break;
-
-      case 'estado':
-        peticion = this.pedidoService.consultarPorEstado(valor.toUpperCase());
-        break;
-
-      case 'cliente':
-        if (!/^\d+$/.test(valor)) {
-          this.mensajeError = 'El ID del cliente debe ser numérico.';
-          this.cargando = false;
-          return;
-        }
-
-        peticion = this.pedidoService.consultarPorCliente(Number(valor));
-        break;
-    }
-
-    peticion.subscribe({
-      next: (data: PedidoResponse | PedidoResponse[]) => {
-        this.pedidos = Array.isArray(data) ? data : [data];
-
-        this.cargando = false;
-        this.cdr.markForCheck();
+  cancelar(pedido: PedidoResponse): void {
+    if (!confirm(`¿Cancelar el pedido #${pedido.id} de ${pedido.clienteNombre}? El stock vuelve al catálogo.`)) return;
+    this.cancelandoId.set(pedido.id);
+    this.aviso.set(null);
+    this.pedidoService.cancelar(pedido.id).subscribe({
+      next: () => {
+        this.cancelandoId.set(null);
+        this.aviso.set({ tipo: 'ok', titulo: `Pedido #${pedido.id} cancelado`, detalle: 'El stock reservado volvió al catálogo.' });
+        this.cargar();
       },
-      error: (err: any) => {
-        this.pedidos = [];
-        this.cargando = false;
-
-        this.mensajeError =
-          err.error?.message || 'No se encontraron pedidos.';
-
-        this.cdr.markForCheck();
+      error: err => {
+        this.cancelandoId.set(null);
+        this.aviso.set(avisoDeError(err, 'No se pudo cancelar el pedido.'));
+        if (esError(err, 409)) this.cargar();
       }
     });
-  }
-
-  // Abrir modal de detalle
-  verDetalle(id: number): void {
-    this.mensajeError = '';
-
-    this.pedidoService.consultarPorId(id).subscribe({
-      next: (pedido) => {
-        this.pedidoSeleccionado = pedido;
-        this.mostrarModalDetalle = true;
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        this.mensajeError =
-          err.error?.message || 'No se pudo consultar el pedido.';
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  // Cerrar modal de detalle
-  cerrarModalDetalle(): void {
-    this.mostrarModalDetalle = false;
-    this.pedidoSeleccionado = null;
-  }
-
-  // Abrir modal de creación
-  abrirModalCrear(): void {
-    this.mensajeError = '';
-    this.mensajeExito = '';
-    this.mostrarModalCrear = true;
-  }
-
-  cerrarModalCrear(): void {
-    this.mostrarModalCrear = false;
-  }
-
-  // Crear pedido desde el carrito
-  crearPedido(carritoId: number): void {
-    this.creando = true;
-    this.mensajeError = '';
-
-    this.pedidoService.crearPedido(carritoId).subscribe({
-      next: (pedido) => {
-        this.creando = false;
-        this.mostrarModalCrear = false;
-        this.mensajeExito = `Pedido #${pedido.id} creado correctamente.`;
-
-        this.consultarPedidos();
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        this.creando = false;
-        this.mensajeError =
-          err.error?.message || 'No se pudo crear el pedido.';
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  obtenerClaseEstado(estado: string): string {
-    const clases: Record<string, string> = {
-      PENDIENTE: 'estado-pendiente',
-      PAGADO: 'estado-pagado',
-      ENVIADO: 'estado-enviado',
-      CANCELADO: 'estado-cancelado'
-    };
-
-    return clases[estado] || '';
-  }
-
-  formatearFecha(fecha: string): string {
-    return new Date(fecha).toLocaleString('es-PE');
-  }
-
-  limpiarBusqueda(): void {
-    this.tipoBusqueda = 'todos';
-    this.valorBusqueda = '';
-    this.mensajeError = '';
-    this.consultarPedidos();
   }
 }

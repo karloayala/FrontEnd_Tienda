@@ -1,1 +1,279 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Sistema visual de TechNova Store (propuesta D: tienda virtual).
+ * Aquí viven los colores, la tipografía y las piezas reutilizables
+ * (botones, tarjetas, tablas, formularios, avisos). Cada componente
+ * solo agrega en su propio .css lo que es exclusivo de esa pantalla.
+ */
+
+:root {
+  /* Superficies y texto */
+  --page: #eef2f6;
+  --surface: #ffffff;
+  --soft: #f6f8fb;
+  --ink: #141a22;
+  --muted: #6b7684;
+  --line: #e4e9ef;
+
+  /* Color de marca y estados */
+  --sky: #1597e5;
+  --sky-dark: #0b5e93;
+  --sky-soft: #e4f3fd;
+  --ok: #13865f;
+  --ok-soft: #e2f5ec;
+  --bad: #c8372d;
+  --bad-soft: #fce9e7;
+  --warn: #8a5600;
+  --warn-soft: #fff3df;
+
+  /* Tintes pastel por categoría (fondo / dibujo) */
+  --t1: #e6f0ff; --i1: #2d6bd8;
+  --t2: #efeaff; --i2: #6b4fd8;
+  --t3: #e5f6ee; --i3: #1c8a5e;
+  --t4: #fff3df; --i4: #b97400;
+  --t5: #fdeaf1; --i5: #c2406f;
+
+  --radius: 12px;
+  --radius-lg: 18px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.5 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+a { color: var(--sky-dark); }
+a.btn { text-decoration: none; }
+
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- Estructura de página ---------- */
+
+.page { padding: 24px 28px 40px; max-width: 1240px; }
+
+.page-bar {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.page-bar h1 { font-size: 24px; font-weight: 600; }
+.page-bar .spacer { flex: 1; }
+.page-bar p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+
+/* Columna principal + panel lateral (formularios, resúmenes) */
+.two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+.sticky { position: sticky; top: 20px; }
+
+@media (max-width: 1000px) {
+  .two-col { grid-template-columns: 1fr; }
+  .sticky { position: static; }
+}
+
+/* ---------- Tarjetas ---------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+}
+.card h2 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.card-sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+.section-title { font-size: 14px; font-weight: 600; margin: 4px 0 10px; }
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.kpi {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; padding: 14px 16px;
+}
+.kpi span { color: var(--muted); font-size: 13px; }
+.kpi strong { display: block; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+
+/* ---------- Botones ---------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid transparent; border-radius: 10px;
+  padding: 9px 16px; font-weight: 500; cursor: pointer;
+  background: var(--surface); border-color: var(--line);
+  transition: background-color .15s, border-color .15s;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { border-color: #c9d2dc; }
+.btn:disabled { cursor: not-allowed; opacity: .55; }
+
+.btn-primary { background: var(--sky); border-color: var(--sky); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #0f87d0; border-color: #0f87d0; }
+.btn-dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn-dark:hover:not(:disabled) { background: #2a3340; border-color: #2a3340; }
+.btn-ghost { background: none; border-color: transparent; }
+.btn-ghost:hover:not(:disabled) { background: var(--soft); border-color: transparent; }
+.btn-danger { color: var(--bad); }
+.btn-block { width: 100%; }
+.btn-lg { padding: 13px 18px; font-size: 16px; border-radius: 12px; }
+.btn-sm { padding: 6px 10px; font-size: 14px; border-radius: 9px; }
+.btn-icon { width: 34px; height: 34px; padding: 0; border-radius: 9px; }
+
+/* Indicador de carga dentro de un botón */
+.spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-top-color: transparent;
+  animation: girar .8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* ---------- Filtros en pastillas y buscador ---------- */
+
+.pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.pill {
+  border: 1px solid var(--line); background: var(--surface);
+  border-radius: 10px; padding: 7px 14px; font-size: 14px; color: #3a4552; cursor: pointer;
+}
+.pill[aria-pressed='true'] { border-color: var(--sky); color: var(--sky-dark); background: var(--sky-soft); }
+
+.search {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 0 12px; height: 40px; width: 280px; color: var(--muted);
+}
+.search input { border: 0; outline: 0; background: none; flex: 1; min-width: 0; color: var(--ink); }
+.search:focus-within { border-color: var(--sky); }
+
+/* ---------- Formularios ---------- */
+
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+.field input, .field select, .field textarea, .input {
+  width: 100%; padding: 9px 11px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface);
+}
+.field input:focus, .field select:focus, .field textarea:focus, .input:focus {
+  outline: none; border-color: var(--sky); box-shadow: 0 0 0 3px var(--sky-soft);
+}
+.field .error { color: var(--bad); font-size: 13px; margin-top: 4px; }
+.field input.ng-invalid.ng-touched, .field select.ng-invalid.ng-touched { border-color: var(--bad); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-actions { display: flex; gap: 8px; margin-top: 6px; }
+.form-actions .btn { flex: 1; }
+
+/* ---------- Tablas ---------- */
+
+.table-wrap {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; overflow-x: auto;
+}
+.table { width: 100%; border-collapse: collapse; }
+.table th {
+  font-weight: 500; color: var(--muted); font-size: 13px; text-align: left;
+  padding: 12px 16px; background: var(--soft); white-space: nowrap;
+}
+.table td { padding: 12px 16px; border-top: 1px solid var(--line); vertical-align: middle; }
+.table .right { text-align: right; }
+.table tr.selected td { background: #f3f9fe; }
+.table .actions { text-align: right; white-space: nowrap; }
+.table .actions .btn + .btn { margin-left: 4px; }
+.cell-main { font-weight: 500; }
+.cell-sub { display: block; color: var(--muted); font-size: 13px; }
+
+/* ---------- Etiquetas de estado ---------- */
+
+.badge {
+  display: inline-block; font-size: 12px; font-weight: 500;
+  border-radius: 8px; padding: 2px 8px; white-space: nowrap;
+}
+.badge-ok { background: var(--ok-soft); color: var(--ok); }
+.badge-warn { background: var(--warn-soft); color: var(--warn); }
+.badge-bad { background: var(--bad-soft); color: var(--bad); }
+.badge-info { background: var(--sky-soft); color: var(--sky-dark); }
+.badge-neutral { background: var(--soft); color: var(--muted); }
+
+/* ---------- Avisos ---------- */
+
+.msg { border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-bottom: 16px; }
+.msg strong { display: block; }
+.msg-ok { background: var(--ok-soft); color: #0b5c40; }
+.msg-error { background: var(--bad-soft); color: #8f2219; }
+.msg-info { background: var(--sky-soft); color: var(--sky-dark); }
+
+.empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+.empty .btn { margin-top: 14px; }
+
+/* ---------- Ventana modal ---------- */
+
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(20, 26, 34, .45);
+  display: grid; place-items: center; padding: 20px; z-index: 50;
+}
+.modal {
+  background: var(--surface); border-radius: var(--radius-lg);
+  width: min(640px, 100%); max-height: 90vh; overflow: auto; padding: 22px 24px;
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.modal-head h2 { font-size: 19px; font-weight: 600; }
+
+/* ---------- Selectores compactos ---------- */
+
+.steps {
+  display: grid; grid-template-columns: 1fr 1fr; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px; padding: 4px; width: 260px;
+}
+.steps span { text-align: center; padding: 6px; border-radius: 9px; font-size: 14px; color: var(--muted); }
+.steps span.on { background: var(--sky-soft); color: var(--sky-dark); font-weight: 500; }
+
+.seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.seg button {
+  border: 1px solid var(--line); background: var(--surface);
+  border-radius: 9px; padding: 7px 0; font-size: 14px; cursor: pointer;
+}
+.seg button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line); background: var(--surface);
+  border-radius: 9px; padding: 6px 11px; font-size: 14px; cursor: pointer;
+}
+.chips button[aria-pressed='true'] { border-color: var(--sky); background: var(--sky-soft); color: var(--sky-dark); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 720px) {
+  .page { padding: 18px 16px 32px; }
+  .search { width: 100%; }
+  .field-row { grid-template-columns: 1fr; }
+}
+
+.pasos-compra { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 16px; color: var(--muted); }
+.pasos-compra [aria-current='step'] { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.estado-texto { color: #526071; font-size: .875rem; font-weight: 500; }
+.editor-admin { width: min(640px, calc(100% - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.editor-admin::backdrop { background: #141a2266; }
+.editor-admin form > .btn:last-child { margin-top: 12px; }

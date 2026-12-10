@@ -1,0 +1,90 @@
+<div class="page">
+  <header class="page-bar">
+    <div>
+      <h1>Compras a proveedores</h1>
+    </div>
+    <span class="spacer"></span>
+    <label class="sr-only" for="filtro">Filtrar por proveedor</label>
+    <select id="filtro" class="input filtro" (change)="filtrar($any($event.target).value)">
+      <option value="">Todos los proveedores</option>
+      @for (p of proveedores(); track p.id) { <option [value]="p.id">{{ p.nombre }}</option> }
+    </select>
+    <button type="button" class="btn btn-dark" (click)="aviso.set(null); editor.showModal()"><app-icon name="plus" /> Nueva compra</button>
+  </header>
+
+  @if (!editor.open) { <app-aviso [aviso]="aviso()" /> }
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Compra</th><th>Proveedor</th><th>Fecha</th><th class="right">Total</th><th>Estado</th></tr></thead>
+      <tbody>
+        @if (cargando()) { <tr><td colspan="5" class="empty">Cargando compras…</td></tr> }
+        @else {
+          @for (c of compras(); track c.id) {
+            <tr>
+              <td class="cell-main">#{{ c.id }}</td>
+              <td>{{ nombreProveedor(c.proveedorId) }}</td>
+              <td>{{ c.fecha | date: 'd MMM y, HH:mm' }}</td>
+              <td class="right num">{{ c.total | soles }}</td>
+              <td><app-estado-badge [estado]="c.estado" /></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="empty">No hay compras registradas con ese filtro.</td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+
+  <dialog #editor class="editor-admin" aria-labelledby="titulo-editor" (cancel)="guardando() && $event.preventDefault()">
+    <form [formGroup]="form" (ngSubmit)="registrar()" novalidate>
+      <h2 id="titulo-editor">Registrar compra</h2>
+      <app-aviso [aviso]="aviso()" />
+      <p class="card-sub">Agrega uno o más productos.</p>
+      <div class="field">
+        <label for="proveedor">Proveedor</label>
+        <select id="proveedor" formControlName="proveedorId">
+          <option [ngValue]="null" disabled>Elige un proveedor</option>
+          @for (p of proveedores(); track p.id) { <option [ngValue]="p.id">{{ p.nombre }}</option> }
+        </select>
+      </div>
+
+      <div formArrayName="detalles">
+        @for (linea of lineas.controls; track linea; let i = $index) {
+          <fieldset class="linea" [formGroupName]="i">
+            <legend class="sr-only">Producto {{ i + 1 }}</legend>
+            <div class="field">
+              <label [for]="'producto-' + i">Producto</label>
+              <select [id]="'producto-' + i" formControlName="productoId">
+                <option [ngValue]="null" disabled>Elige un producto</option>
+                @for (p of productos(); track p.id) { <option [ngValue]="p.id">{{ p.nombre }} (stock {{ p.stock }})</option> }
+              </select>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label [for]="'cantidad-' + i">Cantidad</label>
+                <input [id]="'cantidad-' + i" type="number" min="1" step="1" formControlName="cantidad" />
+              </div>
+              <div class="field">
+                <label [for]="'precio-' + i">Costo unitario (S/)</label>
+                <input [id]="'precio-' + i" type="number" min="0" step="0.01" formControlName="precioUnitario" />
+              </div>
+            </div>
+            @if (lineas.length > 1) {
+              <button type="button" class="btn btn-ghost btn-sm btn-danger" (click)="quitarLinea(i)">Quitar producto</button>
+            }
+          </fieldset>
+        }
+      </div>
+
+      <button type="button" class="btn btn-sm agregar" (click)="agregarLinea()"><app-icon name="plus" [size]="16" /> Agregar otro producto</button>
+
+      <div class="total"><span>Total</span><span class="num">{{ totalForm() | soles }}</span></div>
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="guardando()">
+        @if (guardando()) { <span class="spinner"></span> Registrando… } @else { Registrar compra }
+      </button>
+      <button type="button" class="btn" [disabled]="guardando()" (click)="editor.close()">Cerrar</button>
+    </form>
+  </dialog>
+</div>

@@ -1,31 +1,26 @@
-
-import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-
 import { environment } from '../../../environments/environment';
-import { PlanPagoRequest } from '../models/plan-pago-request';
-import { PlanPagoResponse } from '../models/plan-pago-response';
+import { PlanPagoResponse, SimulacionPlanResponse } from '../models/plan-pago-response';
 
-@Injectable({
-  providedIn: 'root'
-})
+/**
+ * El plan de pago ya no se registra desde el frontend: lo crea el backend
+ * al finalizar la compra. Aquí solo se simula y se consulta.
+ */
+@Injectable({ providedIn: 'root' })
 export class PlanPagoService {
-
   private http = inject(HttpClient);
-
   private url = `${environment.apiUrl}/planes-pago`;
 
-  // Consultar un plan de pago por su ID
-  consultarPorId(id: number): Observable<PlanPagoResponse> {
-    return this.http.get<PlanPagoResponse>(`${this.url}/${id}`);
+  /** Montos de cada cuota para un pedido, sin guardar nada. */
+  simular(pedidoId: number, cantCuotas: number): Observable<SimulacionPlanResponse> {
+    const params = new HttpParams().set('pedidoId', pedidoId).set('cantCuotas', cantCuotas);
+    return this.http.get<SimulacionPlanResponse>(`${this.url}/simulacion`, { params });
   }
 
-  // Registrar un plan de pago
-  registrar(request: PlanPagoRequest): Observable<PlanPagoResponse | null> {
-    return this.http.post<PlanPagoResponse | null>(
-      this.url,
-      request
-    );
+  /** Plan y cuotas de una venta. */
+  porVenta(ventaId: number): Observable<PlanPagoResponse> {
+    return this.http.get<PlanPagoResponse>(`${this.url}/venta/${ventaId}`);
   }
 }

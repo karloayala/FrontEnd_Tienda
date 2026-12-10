@@ -1,0 +1,72 @@
+<div class="page">
+  <header class="page-bar">
+    <div>
+      <h1>Ventas</h1>
+    </div>
+  </header>
+
+  <app-aviso [aviso]="aviso()" />
+
+  <div class="pills" role="group" aria-label="Filtrar por estado">
+    <button type="button" class="pill" [attr.aria-pressed]="filtro() === null" (click)="filtrar(null)">Todas</button>
+    @for (e of estados; track e.valor) {
+      <button type="button" class="pill" [attr.aria-pressed]="filtro() === e.valor" (click)="filtrar(e.valor)">{{ e.texto }}</button>
+    }
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Venta</th><th>Cliente</th><th>Fecha</th><th class="right">Total</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr>
+      </thead>
+      <tbody>
+        @if (cargando()) { <tr><td colspan="6" class="empty">Cargando ventas…</td></tr> }
+        @else {
+          @for (v of ventas(); track v.id) {
+            <tr>
+              <td class="cell-main">#{{ v.id }}<span class="cell-sub">Pedido #{{ v.pedidoId }}</span></td>
+              <td>{{ v.clienteNombre }}<span class="cell-sub">{{ v.clienteEmail }}</span></td>
+              <td>{{ v.fecha | date: 'd MMM y, HH:mm' }}</td>
+              <td class="right num">{{ v.total | soles }}</td>
+              <td><app-estado-badge [estado]="v.estado" /></td>
+              <td class="actions"><button type="button" class="btn btn-sm" (click)="verPlan(v)"><app-icon name="eye" [size]="16" /> Ver cuotas</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="empty">No hay ventas con ese filtro.</td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (ventaAbierta(); as venta) {
+  <div class="modal-backdrop" (click)="cerrarPlan()">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-venta" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2 id="titulo-venta">Venta #{{ venta.id }} · {{ venta.clienteNombre }}</h2>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="cerrarPlan()" aria-label="Cerrar"><app-icon name="x" /></button>
+      </div>
+      @if (cargandoPlan()) {
+        <p class="empty">Cargando el plan…</p>
+      } @else if (plan(); as p) {
+        <p class="muted">{{ p.tipoPago === 'CONTADO' ? 'Al contado' : p.cantCuotas + ' cuotas' }} · total {{ p.totalVenta | soles }}</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Cuota</th><th>Vence</th><th class="right">Monto</th><th>Estado</th></tr></thead>
+            <tbody>
+              @for (c of p.cuotas; track c.id) {
+                <tr>
+                  <td>{{ c.numeroCuota }}</td>
+                  <td>{{ c.fechaVencimiento | date: 'd MMM y' }}</td>
+                  <td class="right num">{{ c.monto | soles }}</td>
+                  <td><app-estado-badge [estado]="c.estado" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
+}

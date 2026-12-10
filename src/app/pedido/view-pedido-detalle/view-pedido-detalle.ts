@@ -1,20 +1,20 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
-
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { PedidoResponse } from '../models/pedido-response';
+import { EstadoBadge } from '../../shared/estado-badge/estado-badge';
+import { Icon } from '../../shared/icon/icon';
+import { SolesPipe } from '../../shared/soles.pipe';
 
+/** Ventana con el detalle de un pedido (productos, cliente y totales). */
 @Component({
-  imports: [CommonModule],
   selector: 'app-view-pedido-detalle',
-  styleUrl: './view-pedido-detalle.css',
+  imports: [DatePipe, EstadoBadge, Icon, SolesPipe],
   templateUrl: './view-pedido-detalle.html',
+  styleUrl: './view-pedido-detalle.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'cerrar.emit()' }
 })
 export class ViewPedidoDetalle {
-  @Input() pedido: PedidoResponse | null = null;
-
-  @Output() cerrar = new EventEmitter<void>();
-
-  cerrarModal(): void {
-    this.cerrar.emit();
-  }
+  pedido = input.required<PedidoResponse>();
+  cerrar = output<void>();
 }
